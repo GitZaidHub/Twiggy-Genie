@@ -28,6 +28,7 @@ export function McpView({ token, onRequestAuth }: McpViewProps) {
   const [resultMeta, setResultMeta] = useState<{ ok: boolean; latencyMs: number } | null>(null);
   const [running, setRunning] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [clientTab, setClientTab] = useState<"claude" | "groq" | "curl">("groq");
 
   useEffect(() => {
     api
@@ -75,20 +76,76 @@ export function McpView({ token, onRequestAuth }: McpViewProps) {
     }
   };
 
-  const clientConfigSnippet = JSON.stringify(
+  const tokenDisplay = token ? `${token.slice(0, 22)}...` : "<YOUR_BEARER_TOKEN>";
+  const fullToken = token ?? "<YOUR_BEARER_TOKEN>";
+
+  const claudeSnippetDisplay = JSON.stringify(
     {
       mcpServers: {
         "twiggy-genie": {
           url: endpointUrl,
-          headers: {
-            Authorization: `Bearer ${token ? `${token.slice(0, 22)}...` : "<YOUR_BEARER_TOKEN>"}`,
-          },
+          headers: { Authorization: `Bearer ${tokenDisplay}` },
         },
       },
     },
     null,
     2
   );
+  const claudeSnippetCopy = JSON.stringify(
+    {
+      mcpServers: {
+        "twiggy-genie": {
+          url: endpointUrl,
+          headers: { Authorization: `Bearer ${fullToken}` },
+        },
+      },
+    },
+    null,
+    2
+  );
+
+  const buildGroqSnippet = (tok: string) =>
+`// Test Groq directly against Twiggy's live /mcp server
+const res = await fetch("https://api.groq.com/openai/v1/responses", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: \`Bearer \${process.env.GROQ_API_KEY}\`,
+  },
+  body: JSON.stringify({
+    model: "openai/gpt-oss-120b",
+    input: "Search veg restaurants in Bengaluru under ₹300, no peanuts.",
+    tools: [{
+      type: "mcp",
+      server_label: "twiggy_genie",
+      server_url: "${endpointUrl}",
+      headers: { Authorization: "Bearer ${tok}" },
+      require_approval: "never",
+    }],
+  }),
+});
+console.log(await res.json());`;
+
+  const buildCurlSnippet = (tok: string) =>
+`curl -X POST "${endpointUrl}" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -H "Authorization: Bearer ${tok}" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'`;
+
+  const activeSnippetDisplay =
+    clientTab === "groq"
+      ? buildGroqSnippet(tokenDisplay)
+      : clientTab === "curl"
+        ? buildCurlSnippet(tokenDisplay)
+        : claudeSnippetDisplay;
+
+  const activeSnippetCopy =
+    clientTab === "groq"
+      ? buildGroqSnippet(fullToken)
+      : clientTab === "curl"
+        ? buildCurlSnippet(fullToken)
+        : claudeSnippetCopy;
 
   return (
     <div className="space-y-8">
@@ -168,31 +225,13 @@ export function McpView({ token, onRequestAuth }: McpViewProps) {
         </div>
 
         <div className="rounded-2xl border border-[#E4E1D9] bg-white p-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-base font-semibold text-[#171614]">
-              Claude Desktop / Cursor Config
+              Connect Any Client / LLM
             </h2>
             <button
               type="button"
-              onClick={() =>
-                copyText(
-                  "config",
-                  JSON.stringify(
-                    {
-                      mcpServers: {
-                        "twiggy-genie": {
-                          url: endpointUrl,
-                          headers: {
-                            Authorization: `Bearer ${token ?? "<YOUR_BEARER_TOKEN>"}`,
-                          },
-                        },
-                      },
-                    },
-                    null,
-                    2
-                  )
-                )
-              }
+              onClick={() => copyText("config", activeSnippetCopy)}
               className="flex items-center gap-1.5 text-xs font-medium text-[#D9481E] hover:underline"
             >
               {copiedKey === "config" ? (
@@ -203,13 +242,35 @@ export function McpView({ token, onRequestAuth }: McpViewProps) {
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Copy JSON</span>
+                  <span>Copy Snippet</span>
                 </>
               )}
             </button>
           </div>
-          <pre className="mt-3 overflow-x-auto rounded-lg bg-[#171614] p-4 font-mono text-xs leading-relaxed text-[#F8F7F4]">
-            {clientConfigSnippet}
+
+          <div className="mt-3 inline-flex rounded-lg bg-[#F1EFE9] p-1 text-[11px] font-medium">
+            {([
+              ["groq", "Groq + MCP"],
+              ["claude", "Claude / Cursor"],
+              ["curl", "cURL tools/list"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setClientTab(key)}
+                className={`rounded-md px-2.5 py-1 transition-colors ${
+                  clientTab === key
+                    ? "bg-white text-[#171614] shadow-sm"
+                    : "text-[#5E5B55] hover:text-[#171614]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <pre className="mt-3 max-h-64 overflow-auto rounded-lg bg-[#171614] p-4 font-mono text-xs leading-relaxed text-[#F8F7F4]">
+            {activeSnippetDisplay}
           </pre>
         </div>
       </div>

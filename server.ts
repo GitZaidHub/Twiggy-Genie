@@ -34,6 +34,13 @@ import {
 import { getCuisineStats, getOfficialIntents } from "./server/dataset.js";
 import { db } from "./server/db.js";
 import { runEndToEndEvaluationSuite } from "./server/eval.js";
+import {
+  getDefaultLlmSelection,
+  getLlmProvidersLive,
+  getMissingKeyMessage,
+  getProviderDescriptor,
+  resolveLlmSelection,
+} from "./server/llm.js";
 import { callMcpToolOverHttp, handleMcpRequest, MCP_TOOL_CATALOG } from "./server/mcp.js";
 import {
   normalizeAllergenList,
@@ -121,6 +128,17 @@ app.get("/api/stats", (_req, res) => {
 
 app.get("/api/intents", (_req, res) => {
   res.json({ intents: getOfficialIntents() });
+});
+
+app.get("/api/llm/providers", async (_req, res) => {
+  const providers = await getLlmProvidersLive();
+  const defaultSel = getDefaultLlmSelection();
+  const defaultDesc = providers.find((p) => p.id === defaultSel.provider);
+  res.json({
+    defaultProvider: defaultSel.provider,
+    defaultModel: defaultDesc?.defaultModel ?? defaultSel.model,
+    providers,
+  });
 });
 
 // =========================================================================
@@ -546,6 +564,8 @@ app.post("/api/genie/chat", requireAuth, async (req: AuthenticatedRequest, res) 
       .optional(),
     activeConfirmationId: z.string().nullable().optional(),
     highBudgetConfirmed: z.boolean().optional(),
+    provider: z.enum(["gemini", "groq", "openai_compat"]).optional(),
+    model: z.string().min(1).max(100).optional(),
   });
 
   let parsed;
@@ -573,6 +593,8 @@ app.post("/api/genie/chat", requireAuth, async (req: AuthenticatedRequest, res) 
     history: (parsed.history ?? []) as AgentHistoryTurn[],
     activeConfirmationId: parsed.activeConfirmationId,
     highBudgetConfirmed: parsed.highBudgetConfirmed,
+    provider: parsed.provider,
+    model: parsed.model,
     emit,
   });
 
@@ -593,18 +615,26 @@ app.post("/api/eval/run", async (req, res) => {
     const schema = z.object({
       mode: z.enum(["deterministic", "llm"]).optional(),
       intentLimit: z.number().int().min(1).max(40).optional(),
+      provider: z.enum(["gemini", "groq", "openai_compat"]).optional(),
+      model: z.string().min(1).max(100).optional(),
     });
     const input = schema.parse(req.body ?? {});
     const mode = input.mode ?? "deterministic";
-    if (mode === "llm" && !process.env.GEMINI_API_KEY) {
+    const selection = resolveLlmSelection({
+      provider: input.provider,
+      model: input.model,
+    });
+    if (mode === "llm" && !getProviderDescriptor(selection.provider).configured) {
       return res.status(400).json({
-        error: "GEMINI_API_KEY is required to run the live LLM evaluation suite.",
-        code: "GEMINI_API_KEY_MISSING",
+        error: getMissingKeyMessage(selection.provider),
+        code: "LLM_PROVIDER_NOT_CONFIGURED",
       });
     }
     const report = await runEndToEndEvaluationSuite(PORT, {
       mode,
       intentLimit: input.intentLimit ?? 25,
+      provider: selection.provider,
+      model: selection.model,
     });
     return res.json({ report });
   } catch (err) {

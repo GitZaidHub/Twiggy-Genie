@@ -3,14 +3,18 @@
  * Supports:
  * - Deterministic 80-scenario MCP suite: npm run eval (or npm test)
  * - Real-LLM end-to-end suite (25+ official intents): npm run eval:llm
- * Usage: TWIGGY_URL=https://your-app.example.com npm run eval
- *        TWIGGY_URL=https://your-app.example.com npm run eval -- --mode llm --limit 25
+ * - Groq real-LLM end-to-end suite: npm run eval:groq
+ * Usage:
+ *   TWIGGY_URL=https://your-app.example.com npm run eval
+ *   TWIGGY_URL=https://your-app.example.com npm run eval -- --mode llm --provider groq --model llama-3.3-70b-versatile --limit 25
  */
 import type { EvalRunReport } from "../server/types.js";
 
 function parseArgs(argv: string[]) {
   let mode: "deterministic" | "llm" = "deterministic";
   let intentLimit = 25;
+  let provider: string | undefined;
+  let model: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--mode" && (argv[i + 1] === "llm" || argv[i + 1] === "deterministic")) {
@@ -18,21 +22,27 @@ function parseArgs(argv: string[]) {
       i++;
     } else if (arg === "--llm") {
       mode = "llm";
+    } else if (arg === "--provider" && argv[i + 1]) {
+      provider = argv[i + 1];
+      i++;
+    } else if (arg === "--model" && argv[i + 1]) {
+      model = argv[i + 1];
+      i++;
     } else if (arg === "--limit" && argv[i + 1]) {
       const n = Number(argv[i + 1]);
       if (Number.isFinite(n) && n >= 1 && n <= 40) intentLimit = Math.floor(n);
       i++;
     }
   }
-  return { mode, intentLimit };
+  return { mode, intentLimit, provider, model };
 }
 
 async function main() {
   const baseUrl = (process.env.TWIGGY_URL ?? "http://127.0.0.1:3000").replace(/\/$/, "");
-  const { mode, intentLimit } = parseArgs(process.argv.slice(2));
+  const { mode, intentLimit, provider, model } = parseArgs(process.argv.slice(2));
   const label =
     mode === "llm"
-      ? `real-LLM ${intentLimit}-intent evaluation`
+      ? `real-LLM ${intentLimit}-intent evaluation${provider ? ` via ${provider}` : ""}${model ? ` (${model})` : ""}`
       : "80-scenario deterministic MCP evaluation";
 
   console.log(`Running Twiggy Genie ${label} against ${baseUrl}/api/eval/run ...`);
@@ -40,7 +50,7 @@ async function main() {
   const response = await fetch(`${baseUrl}/api/eval/run`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode, intentLimit }),
+    body: JSON.stringify({ mode, intentLimit, provider, model }),
   });
 
   if (!response.ok) {
@@ -71,7 +81,6 @@ async function main() {
   if (mode === "deterministic" && (report.failed > 0 || report.constraintViolations > 0)) {
     process.exitCode = 1;
   } else if (mode === "llm" && report.constraintViolations > 0) {
-    // Hard safety violations always fail CI; task misses are logged honestly
     process.exitCode = 1;
   }
 }

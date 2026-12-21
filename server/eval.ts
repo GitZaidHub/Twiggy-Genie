@@ -4,6 +4,11 @@ import { issueToken } from "./auth.js";
 import { getOfficialIntents, getSeededCatalog } from "./dataset.js";
 import { db } from "./db.js";
 import { evaluateDishSafety } from "./guardrails.js";
+import {
+  getDefaultLlmSelection,
+  resolveLlmSelection,
+  type LlmProviderId,
+} from "./llm.js";
 import { callMcpToolOverHttp } from "./mcp.js";
 import {
   normalizeAllergenList,
@@ -19,6 +24,8 @@ import {
 export interface EvalRunOptions {
   mode?: "deterministic" | "llm";
   intentLimit?: number;
+  provider?: LlmProviderId;
+  model?: string;
 }
 
 function createFreshEvalUser(profile: {
@@ -58,8 +65,10 @@ function createFreshEvalUser(profile: {
  */
 export async function runRealLlmIntentEvals(
   _port?: number,
-  intentLimit = 25
+  intentLimit = 25,
+  selectionOverride?: { provider?: LlmProviderId; model?: string }
 ): Promise<EvalRunReport> {
+  const selection = resolveLlmSelection(selectionOverride ?? getDefaultLlmSelection());
   const { restaurants, dishes } = getSeededCatalog();
   const dishMap = new Map(dishes.map((d) => [d.id.toUpperCase(), d]));
   const restMap = new Map(restaurants.map((r) => [r.id.toUpperCase(), r]));
@@ -111,6 +120,8 @@ export async function runRealLlmIntentEvals(
             authToken: token,
             message: intent.text,
             history: [],
+            provider: selection.provider,
+            model: selection.model,
             emit: (evt) => {
               if (evt.type === "tool_result") traces.push(evt.trace);
               else if (evt.type === "text_delta") text += evt.text;
@@ -273,7 +284,7 @@ export async function runRealLlmIntentEvals(
     runId: `evalrun_llm_${Date.now()}`,
     executedAt: new Date().toISOString(),
     mode: "llm",
-    model: AGENT_MODEL_NAME,
+    model: `${selection.provider}:${selection.model || AGENT_MODEL_NAME}`,
     totalScenarios: results.length,
     passed,
     failed,
@@ -296,7 +307,10 @@ export async function runEndToEndEvaluationSuite(
   options?: EvalRunOptions
 ): Promise<EvalRunReport> {
   if (options?.mode === "llm") {
-    return runRealLlmIntentEvals(port, options.intentLimit ?? 25);
+    return runRealLlmIntentEvals(port, options.intentLimit ?? 25, {
+      provider: options.provider,
+      model: options.model,
+    });
   }
   const { restaurants, dishes } = getSeededCatalog();
   const officialIntents = getOfficialIntents();

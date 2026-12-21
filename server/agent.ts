@@ -1,20 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
 import { getCartSummary, getUserOrderMemorySummary } from "./commerce.js";
+import {
+  callOpenAiCompatChat,
+  estimateProviderCostUsd,
+  getMissingKeyMessage,
+  getProviderDescriptor,
+  resolveLlmSelection,
+  type LlmProviderId,
+  type OpenAiChatMessage,
+  type OpenAiToolDef,
+} from "./llm.js";
 import { callMcpToolOverHttp, MCP_TOOL_CATALOG } from "./mcp.js";
 import type { Order, OrderPreview, ToolTrace, UserProfile } from "./types.js";
 
-export const AGENT_MODEL_NAME = "gemini-helium";
+export const AGENT_MODEL_NAME = process.env.GEMINI_MODEL?.trim() || "gemini-helium";
 const MAX_TOOL_ROUNDS = 7;
 
-// Configurable per-million-token pricing used for estimated LLM eval cost reporting
-const INPUT_COST_PER_1M = Number(process.env.EVAL_INPUT_COST_PER_1M ?? 0.15);
-const OUTPUT_COST_PER_1M = Number(process.env.EVAL_OUTPUT_COST_PER_1M ?? 0.6);
-
 export function estimateGeminiCostUsd(inputTokens: number, outputTokens: number): number {
-  const cost =
-    (Math.max(0, inputTokens) / 1_000_000) * INPUT_COST_PER_1M +
-    (Math.max(0, outputTokens) / 1_000_000) * OUTPUT_COST_PER_1M;
-  return Number(cost.toFixed(6));
+  return estimateProviderCostUsd("gemini", inputTokens, outputTokens);
 }
 
 let aiClient: GoogleGenAI | null = null;
@@ -49,6 +52,8 @@ export type AgentStreamEvent =
       inputTokens?: number;
       outputTokens?: number;
       estimatedCostUsd?: number;
+      provider?: LlmProviderId;
+      model?: string;
     }
   | { type: "error"; message: string };
 
@@ -134,6 +139,94 @@ function summarizeToolResult(
   }
 }
 
+async function executeMcpToolAndEmit(params: {
+  callId: string;
+  toolName: string;
+  args: Record<string, unknown>;
+  user: UserProfile;
+  authToken: string;
+  emit: (event: AgentStreamEvent) => void;
+}): Promise<{ data: unknown; isGuardrailBlock: boolean }> {
+  const { callId, toolName, args, user, authToken, emit } = params;
+
+  emit({
+    type: "tool_start",
+    id: callId,
+    toolName,
+    args,
+  });
+
+  const outcome = await callMcpToolOverHttp({
+    toolName,
+    args,
+    authToken,
+  });
+
+  const { summary, guardrailReason } = summarizeToolResult(
+    toolName,
+    outcome.ok,
+    outcome.data
+  );
+
+  const isGuardrailBlock =
+    !outcome.ok &&
+    Boolean(
+      outcome.data &&
+        typeof outcome.data === "object" &&
+        [
+          "DIETARY",
+          "ALLERGEN",
+          "RESTAURANT_CLOSED",
+          "HIGH_BUDGET_CONFIRMATION_REQUIRED",
+          "CONFIRMATION_REQUIRED",
+          "INVALID_CONFIRMATION_ID",
+          "AVAILABILITY",
+        ].includes(String((outcome.data as Record<string, unknown>).code ?? ""))
+    );
+
+  const trace: ToolTrace = {
+    id: callId,
+    toolName,
+    args,
+    status: outcome.ok ? "ok" : isGuardrailBlock ? "blocked" : "error",
+    latencyMs: outcome.latencyMs,
+    summary,
+    result: outcome.data,
+    guardrailReason,
+  };
+
+  emit({ type: "tool_result", trace });
+
+  // Broadcast live UI side-effects straight from verified MCP results
+  if (outcome.ok && outcome.data && typeof outcome.data === "object") {
+    const payload = outcome.data as Record<string, unknown>;
+    if (toolName === "add_to_cart" || toolName === "view_cart") {
+      if (payload.cart) {
+        emit({
+          type: "cart_updated",
+          cart: payload.cart as ReturnType<typeof getCartSummary>,
+        });
+      }
+    } else if (toolName === "preview_order" && payload.preview) {
+      emit({
+        type: "preview_created",
+        preview: payload.preview as OrderPreview,
+      });
+    } else if (toolName === "place_order" && payload.order) {
+      emit({
+        type: "order_placed",
+        order: payload.order as Order,
+      });
+      emit({
+        type: "cart_updated",
+        cart: getCartSummary(user),
+      });
+    }
+  }
+
+  return { data: outcome.data, isGuardrailBlock };
+}
+
 export async function runGenieAgentStream(params: {
   user: UserProfile;
   authToken: string;
@@ -141,37 +234,43 @@ export async function runGenieAgentStream(params: {
   history: AgentHistoryTurn[];
   activeConfirmationId?: string | null;
   highBudgetConfirmed?: boolean;
+  provider?: LlmProviderId;
+  model?: string;
   emit: (event: AgentStreamEvent) => void;
 }) {
-  const { user, authToken, message, history, activeConfirmationId, highBudgetConfirmed, emit } =
-    params;
+  const {
+    user,
+    authToken,
+    message,
+    history,
+    activeConfirmationId,
+    highBudgetConfirmed,
+    emit,
+  } = params;
+
+  const selection = resolveLlmSelection({
+    provider: params.provider,
+    model: params.model,
+  });
+  const descriptor = getProviderDescriptor(selection.provider);
+
   const startedAt = Date.now();
   let toolCallsCount = 0;
   let guardrailBlocksCount = 0;
   let inputTokens = 0;
   let outputTokens = 0;
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!descriptor.configured) {
     emit({
       type: "error",
-      message:
-        "GEMINI_API_KEY is not configured on the server. Add it in Settings → Secrets to enable Genie chat.",
+      message: getMissingKeyMessage(selection.provider),
     });
     return;
   }
 
-  const ai = getGeminiClient();
   const orderMemory = getUserOrderMemorySummary(user);
   const systemInstruction = buildSystemInstruction(user, orderMemory);
 
-  const geminiTools = MCP_TOOL_CATALOG.map((t) => ({
-    type: "function" as const,
-    name: t.name,
-    description: t.description,
-    parameters: t.parameters,
-  }));
-
-  // Build stateless conversation replay array (bounded to last 10 turns for efficiency)
   const boundedHistory = history.slice(-10);
   const contextNote = activeConfirmationId
     ? `\n[Current valid preview confirmationId in UI: ${activeConfirmationId}${
@@ -179,146 +278,166 @@ export async function runGenieAgentStream(params: {
       }]`
     : "";
 
-  const conversationInput: Array<Record<string, unknown>> = [];
-  for (const turn of boundedHistory) {
-    conversationInput.push({
-      type: turn.role === "user" ? "user_input" : "model_output",
-      content: [{ type: "text", text: turn.text }],
-    });
-  }
-  conversationInput.push({
-    type: "user_input",
-    content: [{ type: "text", text: `${message}${contextNote}` }],
-  });
-
   try {
     let finalText = "";
-    let rounds = 0;
 
-    while (rounds < MAX_TOOL_ROUNDS) {
-      rounds++;
-      const interaction = await ai.interactions.create({
-        model: AGENT_MODEL_NAME,
-        system_instruction: systemInstruction,
-        input: conversationInput as never,
-        tools: geminiTools as never,
-        generation_config: { thinking_level: "low" },
-        store: false,
+    if (selection.provider === "gemini") {
+      const ai = getGeminiClient();
+      const geminiTools = MCP_TOOL_CATALOG.map((t) => ({
+        type: "function" as const,
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+      }));
+
+      const conversationInput: Array<Record<string, unknown>> = [];
+      for (const turn of boundedHistory) {
+        conversationInput.push({
+          type: turn.role === "user" ? "user_input" : "model_output",
+          content: [{ type: "text", text: turn.text }],
+        });
+      }
+      conversationInput.push({
+        type: "user_input",
+        content: [{ type: "text", text: `${message}${contextNote}` }],
       });
 
-      const usage = interaction.usage as
-        | {
-            total_input_tokens?: number;
-            total_output_tokens?: number;
-            total_thought_tokens?: number;
-          }
-        | undefined;
-      if (usage) {
-        inputTokens += Number(usage.total_input_tokens ?? 0);
-        outputTokens += Number(usage.total_output_tokens ?? 0) + Number(usage.total_thought_tokens ?? 0);
-      }
-
-      const steps = interaction.steps ?? [];
-      const functionCalls = steps.filter(
-        (s): s is Extract<typeof s, { type: "function_call" }> =>
-          s.type === "function_call"
-      );
-
-      if (functionCalls.length === 0) {
-        finalText = interaction.output_text?.trim() || "";
-        break;
-      }
-
-      // Preserve exact model steps (including thought signatures and function calls)
-      conversationInput.push(...(steps as unknown as Array<Record<string, unknown>>));
-
-      const resultSteps: Array<Record<string, unknown>> = [];
-
-      for (const call of functionCalls) {
-        toolCallsCount++;
-        const callArgs =
-          call.arguments && typeof call.arguments === "object"
-            ? (call.arguments as Record<string, unknown>)
-            : {};
-
-        emit({
-          type: "tool_start",
-          id: call.id,
-          toolName: call.name,
-          args: callArgs,
+      let rounds = 0;
+      while (rounds < MAX_TOOL_ROUNDS) {
+        rounds++;
+        const interaction = await ai.interactions.create({
+          model: selection.model,
+          system_instruction: systemInstruction,
+          input: conversationInput as never,
+          tools: geminiTools as never,
+          generation_config: { thinking_level: "low" },
+          store: false,
         });
 
-        const outcome = await callMcpToolOverHttp({
-          toolName: call.name,
-          args: callArgs,
-          authToken,
-        });
-
-        const { summary, guardrailReason } = summarizeToolResult(
-          call.name,
-          outcome.ok,
-          outcome.data
-        );
-
-        const isGuardrailBlock =
-          !outcome.ok &&
-          outcome.data &&
-          typeof outcome.data === "object" &&
-          ["DIETARY", "ALLERGEN", "RESTAURANT_CLOSED", "HIGH_BUDGET_CONFIRMATION_REQUIRED", "CONFIRMATION_REQUIRED", "INVALID_CONFIRMATION_ID", "AVAILABILITY"].includes(
-            String((outcome.data as Record<string, unknown>).code ?? "")
-          );
-
-        if (isGuardrailBlock) guardrailBlocksCount++;
-
-        const trace: ToolTrace = {
-          id: call.id,
-          toolName: call.name,
-          args: callArgs,
-          status: outcome.ok ? "ok" : isGuardrailBlock ? "blocked" : "error",
-          latencyMs: outcome.latencyMs,
-          summary,
-          result: outcome.data,
-          guardrailReason,
-        };
-
-        emit({ type: "tool_result", trace });
-
-        // Broadcast live UI side-effects straight from verified MCP results
-        if (outcome.ok && outcome.data && typeof outcome.data === "object") {
-          const payload = outcome.data as Record<string, unknown>;
-          if (call.name === "add_to_cart" || call.name === "view_cart") {
-            if (payload.cart) {
-              emit({
-                type: "cart_updated",
-                cart: payload.cart as ReturnType<typeof getCartSummary>,
-              });
+        const usage = interaction.usage as
+          | {
+              total_input_tokens?: number;
+              total_output_tokens?: number;
+              total_thought_tokens?: number;
             }
-          } else if (call.name === "preview_order" && payload.preview) {
-            emit({
-              type: "preview_created",
-              preview: payload.preview as OrderPreview,
-            });
-          } else if (call.name === "place_order" && payload.order) {
-            emit({
-              type: "order_placed",
-              order: payload.order as Order,
-            });
-            emit({
-              type: "cart_updated",
-              cart: getCartSummary(user),
-            });
-          }
+          | undefined;
+        if (usage) {
+          inputTokens += Number(usage.total_input_tokens ?? 0);
+          outputTokens +=
+            Number(usage.total_output_tokens ?? 0) + Number(usage.total_thought_tokens ?? 0);
         }
 
-        resultSteps.push({
-          type: "function_result",
-          call_id: call.id,
-          name: call.name,
-          result: JSON.stringify(outcome.data),
-        });
-      }
+        const steps = interaction.steps ?? [];
+        const functionCalls = steps.filter(
+          (s): s is Extract<typeof s, { type: "function_call" }> =>
+            s.type === "function_call"
+        );
 
-      conversationInput.push(...resultSteps);
+        if (functionCalls.length === 0) {
+          finalText = interaction.output_text?.trim() || "";
+          break;
+        }
+
+        conversationInput.push(...(steps as unknown as Array<Record<string, unknown>>));
+        const resultSteps: Array<Record<string, unknown>> = [];
+
+        for (const call of functionCalls) {
+          toolCallsCount++;
+          const callArgs =
+            call.arguments && typeof call.arguments === "object"
+              ? (call.arguments as Record<string, unknown>)
+              : {};
+
+          const { data, isGuardrailBlock } = await executeMcpToolAndEmit({
+            callId: call.id,
+            toolName: call.name,
+            args: callArgs,
+            user,
+            authToken,
+            emit,
+          });
+          if (isGuardrailBlock) guardrailBlocksCount++;
+
+          resultSteps.push({
+            type: "function_result",
+            call_id: call.id,
+            name: call.name,
+            result: JSON.stringify(data),
+          });
+        }
+
+        conversationInput.push(...resultSteps);
+      }
+    } else {
+      // Groq or generic OpenAI-compatible provider — identical /mcp tool execution loop
+      const openAiTools: OpenAiToolDef[] = MCP_TOOL_CATALOG.map((t) => ({
+        type: "function",
+        function: {
+          name: t.name,
+          description: t.description,
+          parameters: t.parameters as Record<string, unknown>,
+        },
+      }));
+
+      const messages: OpenAiChatMessage[] = [
+        { role: "system", content: systemInstruction },
+        ...boundedHistory.map((t) => ({ role: t.role, content: t.text }) as OpenAiChatMessage),
+        { role: "user", content: `${message}${contextNote}` },
+      ];
+
+      let rounds = 0;
+      while (rounds < MAX_TOOL_ROUNDS) {
+        rounds++;
+        const turn = await callOpenAiCompatChat({
+          provider: selection.provider,
+          model: selection.model,
+          messages,
+          tools: openAiTools,
+        });
+
+        inputTokens += turn.inputTokens;
+        outputTokens += turn.outputTokens;
+
+        if (turn.toolCalls.length === 0) {
+          finalText = turn.content;
+          break;
+        }
+
+        messages.push({
+          role: "assistant",
+          content: turn.content || null,
+          tool_calls: turn.toolCalls,
+        });
+
+        for (const call of turn.toolCalls) {
+          toolCallsCount++;
+          let callArgs: Record<string, unknown> = {};
+          try {
+            const parsed = JSON.parse(call.function.arguments || "{}");
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              callArgs = parsed as Record<string, unknown>;
+            }
+          } catch {
+            callArgs = {};
+          }
+
+          const { data, isGuardrailBlock } = await executeMcpToolAndEmit({
+            callId: call.id,
+            toolName: call.function.name,
+            args: callArgs,
+            user,
+            authToken,
+            emit,
+          });
+          if (isGuardrailBlock) guardrailBlocksCount++;
+
+          messages.push({
+            role: "tool",
+            tool_call_id: call.id,
+            content: JSON.stringify(data),
+          });
+        }
+      }
     }
 
     if (!finalText) {
@@ -345,14 +464,16 @@ export async function runGenieAgentStream(params: {
       guardrailBlocks: guardrailBlocksCount,
       inputTokens,
       outputTokens,
-      estimatedCostUsd: estimateGeminiCostUsd(inputTokens, outputTokens),
+      estimatedCostUsd: estimateProviderCostUsd(selection.provider, inputTokens, outputTokens),
+      provider: selection.provider,
+      model: selection.model,
     });
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : "Failed to run Genie agent.";
     emit({
       type: "error",
       message: rawMsg.includes("API_KEY")
-        ? "Please check your GEMINI_API_KEY in Settings → Secrets."
+        ? getMissingKeyMessage(selection.provider)
         : rawMsg,
     });
   }

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Play, CheckCircle2, XCircle } from "lucide-react";
 import { api } from "../lib/api";
-import type { EvalRunReport } from "../lib/types";
+import type { EvalRunReport, LlmProviderDescriptor, LlmProviderId } from "../lib/types";
 
 export function EvalsView() {
   const [report, setReport] = useState<EvalRunReport | null>(null);
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<"deterministic" | "llm">("deterministic");
+  const [providers, setProviders] = useState<LlmProviderDescriptor[]>([]);
+  const [provider, setProvider] = useState<LlmProviderId>("gemini");
+  const [model, setModel] = useState<string>("gemini-helium");
   const [filter, setFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
 
@@ -21,6 +24,14 @@ export function EvalsView() {
       .catch(() => {
         // empty initially
       });
+    api
+      .getLlmProviders()
+      .then((res) => {
+        setProviders(res.providers);
+        setProvider(res.defaultProvider);
+        setModel(res.defaultModel);
+      })
+      .catch(() => {});
   }, []);
 
   const handleRun = async () => {
@@ -28,7 +39,9 @@ export function EvalsView() {
     setError(null);
     try {
       const res = await api.runEvalSuite(
-        mode === "llm" ? { mode: "llm", intentLimit: 25 } : { mode: "deterministic" }
+        mode === "llm"
+          ? { mode: "llm", intentLimit: 25, provider, model }
+          : { mode: "deterministic" }
       );
       setReport(res.report);
       setFilter("all");
@@ -104,6 +117,48 @@ export function EvalsView() {
           </button>
         </div>
       </div>
+
+      {mode === "llm" && providers.length > 0 && (() => {
+        const activeDesc = providers.find((p) => p.id === provider);
+        return (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E4E1D9] bg-white px-4 py-3 text-xs">
+            <span className="font-medium text-[#5E5B55]">LLM Provider</span>
+            <select
+              value={provider}
+              onChange={(e) => {
+                const nextId = e.target.value as LlmProviderId;
+                setProvider(nextId);
+                const nextDesc = providers.find((p) => p.id === nextId);
+                if (nextDesc) setModel(nextDesc.defaultModel);
+              }}
+              className="rounded-md border border-[#E4E1D9] bg-[#F8F7F4] px-2.5 py-1.5 font-medium text-[#171614] focus:border-[#D9481E] focus:outline-none"
+            >
+              {providers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}{p.configured ? "" : " (needs key)"}
+                </option>
+              ))}
+            </select>
+            <select
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              aria-label="Select evaluation model"
+              className="rounded-md border border-[#E4E1D9] bg-[#F8F7F4] px-2.5 py-1.5 font-mono text-[#171614] focus:border-[#D9481E] focus:outline-none"
+            >
+              {(activeDesc?.models ?? [model]).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            {activeDesc && !activeDesc.configured && (
+              <span className="text-[#B91C1C]">
+                Add <code className="font-mono">{activeDesc.envKeyHint}</code> in Settings → Secrets to run {activeDesc.label}.
+              </span>
+            )}
+          </div>
+        );
+      })()}
 
       {error && (
         <p className="rounded-lg bg-[#FDEEEE] px-4 py-3 text-sm text-[#B91C1C]">

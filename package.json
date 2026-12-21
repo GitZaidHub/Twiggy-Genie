@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "eval": "tsx scripts/run-eval.ts",
     "eval:llm": "tsx scripts/run-eval.ts --mode llm --limit 25",
+    "eval:groq": "tsx scripts/run-eval.ts --mode llm --provider groq --limit 25",
     "test": "tsx scripts/run-eval.ts"
   },
   "dependencies": {

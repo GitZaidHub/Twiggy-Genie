@@ -5,6 +5,8 @@ import type {
   DietaryPreference,
   Dish,
   EvalRunReport,
+  LlmProviderId,
+  LlmProvidersResponse,
   McpToolSpec,
   Order,
   OrderPreview,
@@ -47,6 +49,7 @@ async function request<T>(
 
 export const api = {
   getStats: () => request<DatasetStats>("/api/stats"),
+  getLlmProviders: () => request<LlmProvidersResponse>("/api/llm/providers"),
 
   signup: (payload: {
     name: string;
@@ -236,7 +239,12 @@ export const api = {
   getEvalReports: () =>
     request<{ reports: EvalRunReport[] }>("/api/eval/reports"),
 
-  runEvalSuite: (options?: { mode?: "deterministic" | "llm"; intentLimit?: number }) =>
+  runEvalSuite: (options?: {
+    mode?: "deterministic" | "llm";
+    intentLimit?: number;
+    provider?: LlmProviderId;
+    model?: string;
+  }) =>
     request<{ report: EvalRunReport }>("/api/eval/run", {
       method: "POST",
       body: JSON.stringify(options ?? { mode: "deterministic" }),
@@ -254,6 +262,8 @@ export interface StreamCallbacks {
     latencyMs: number;
     toolCalls: number;
     guardrailBlocks: number;
+    provider?: LlmProviderId;
+    model?: string;
   }) => void;
   onError: (message: string) => void;
 }
@@ -264,6 +274,8 @@ export async function streamGenieChat(params: {
   history: Array<{ role: "user" | "assistant"; text: string }>;
   activeConfirmationId?: string | null;
   highBudgetConfirmed?: boolean;
+  provider?: LlmProviderId;
+  model?: string;
   callbacks: StreamCallbacks;
 }) {
   const res = await fetch("/api/genie/chat", {
@@ -277,6 +289,8 @@ export async function streamGenieChat(params: {
       history: params.history,
       activeConfirmationId: params.activeConfirmationId,
       highBudgetConfirmed: params.highBudgetConfirmed,
+      provider: params.provider,
+      model: params.model,
     }),
   });
 
@@ -330,6 +344,8 @@ export async function streamGenieChat(params: {
               latencyMs: evt.latencyMs,
               toolCalls: evt.toolCalls,
               guardrailBlocks: evt.guardrailBlocks,
+              provider: evt.provider,
+              model: evt.model,
             });
             break;
           case "error":

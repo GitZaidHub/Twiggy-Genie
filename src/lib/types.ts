@@ -215,6 +215,27 @@ export interface ChatMessage {
   latencyMs?: number;
   toolCalls?: number;
   guardrailBlocks?: number;
+  provider?: LlmProviderId;
+  model?: string;
+}
+
+export type LlmProviderId = "gemini" | "groq" | "openai_compat";
+
+export interface LlmProviderDescriptor {
+  id: LlmProviderId;
+  label: string;
+  configured: boolean;
+  defaultModel: string;
+  models: string[];
+  envKeyHint: string;
+  inputCostPer1M: number;
+  outputCostPer1M: number;
+}
+
+export interface LlmProvidersResponse {
+  defaultProvider: LlmProviderId;
+  defaultModel: string;
+  providers: LlmProviderDescriptor[];
 }
 
 export interface McpToolSpec {
