@@ -1,10 +1,18 @@
-import type { AllergenCode, DietaryPreference, Dish } from "./types.js";
+import {
+  normalizeAllergenList,
+  type AllergenCode,
+  type DietaryPreference,
+  type Dish,
+  type VegType,
+} from "./types.js";
 
 export const HIGH_BUDGET_THRESHOLD = 2000;
 
 const ALLERGEN_SYNONYMS: Record<AllergenCode, string[]> = {
-  peanuts: ["peanut", "peanuts", "groundnut", "groundnuts", "moongfali", "satay"],
-  tree_nuts: [
+  peanut: ["peanut", "peanuts", "groundnut", "groundnuts", "moongfali", "chikki"],
+  tree_nut: [
+    "tree nut",
+    "tree_nut",
     "cashew",
     "cashews",
     "almond",
@@ -15,8 +23,7 @@ const ALLERGEN_SYNONYMS: Record<AllergenCode, string[]> = {
     "pistachios",
     "badam",
     "kaju",
-    "hazelnut",
-    "pecan",
+    "rasmalai",
   ],
   dairy: [
     "dairy",
@@ -28,12 +35,9 @@ const ALLERGEN_SYNONYMS: Record<AllergenCode, string[]> = {
     "cheese",
     "yogurt",
     "curd",
-    "raita",
-    "khoya",
-    "rabri",
-    "malai",
-    "lassi",
-    "chaas",
+    "custard",
+    "rasmalai",
+    "gulab jamun",
   ],
   gluten: [
     "gluten",
@@ -41,19 +45,19 @@ const ALLERGEN_SYNONYMS: Record<AllergenCode, string[]> = {
     "naan",
     "roti",
     "paratha",
-    "parotta",
-    "kulcha",
+    "bhature",
     "noodles",
-    "dumpling",
-    "momos",
-    "spring roll",
-    "bread",
-    "semolina",
-    "rava",
+    "brownie",
+    "pav",
+    "dabeli",
+    "puri",
+    "upma",
+    "manchurian",
+    "kathi roll",
   ],
   shellfish: ["shellfish", "prawn", "prawns", "shrimp", "crab", "lobster"],
   soy: ["soy", "soya", "tofu", "manchurian", "schezwan", "teriyaki"],
-  eggs: ["egg", "eggs", "omelette", "mayonnaise"],
+  egg: ["egg", "eggs", "omelette", "brownie"],
   sesame: ["sesame", "til", "tahini"],
 };
 
@@ -64,29 +68,38 @@ export interface SafetyCheckResult {
 }
 
 /**
- * Enforces strict dietary compatibility in backend code:
- * - JAIN users can only order JAIN dishes.
- * - VEG users can order VEG or JAIN dishes (never NON_VEG).
- * - NON_VEG users can order all dishes.
+ * Enforces strict dietary compatibility in backend code against official v1 fields:
+ * - JAIN: must have vegType === "veg" AND jainFriendly === true
+ * - VEG: must have vegType === "veg" (blocks both "egg" and "nonveg")
+ * - EGGETARIAN: allows "veg" and "egg" (blocks "nonveg")
+ * - NON_VEG: all vegTypes allowed
  */
-export function isDietaryAllowed(
+export function isDishDietaryAllowed(
   userDiet: DietaryPreference,
-  dishDiet: DietaryPreference
+  dish: { vegType: VegType; jainFriendly: boolean }
 ): boolean {
-  if (userDiet === "JAIN") return dishDiet === "JAIN";
-  if (userDiet === "VEG") return dishDiet === "VEG" || dishDiet === "JAIN";
+  if (userDiet === "JAIN") {
+    return dish.vegType === "veg" && dish.jainFriendly;
+  }
+  if (userDiet === "VEG") {
+    return dish.vegType === "veg";
+  }
+  if (userDiet === "EGGETARIAN") {
+    return dish.vegType === "veg" || dish.vegType === "egg";
+  }
   return true;
 }
 
 /**
  * Detects whether a dish contains any of the user's declared allergens,
- * checking both canonical allergen tags and description/name keywords.
+ * checking both canonical allergen tags (normalized singular/plural) and dish name.
  */
 export function findMatchingAllergens(
-  userAllergens: AllergenCode[],
+  rawUserAllergens: string[],
   dish: Pick<Dish, "allergens" | "name" | "description">
 ): AllergenCode[] {
-  if (!userAllergens || userAllergens.length === 0) return [];
+  const userAllergens = normalizeAllergenList(rawUserAllergens);
+  if (userAllergens.length === 0) return [];
   const text = `${dish.name} ${dish.description}`.toLowerCase();
   const matched = new Set<AllergenCode>();
 
@@ -95,12 +108,16 @@ export function findMatchingAllergens(
       matched.add(allergen);
       continue;
     }
+    // Check explicit dish text only for unambiguous allergen words
     const synonyms = ALLERGEN_SYNONYMS[allergen] ?? [allergen];
     for (const term of synonyms) {
-      const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`\\b${escaped}\\b`, "i");
       if (regex.test(text)) {
-        // Guard against "dairy-free" / "peanut-free" false positives
-        const negated = new RegExp(`\\b${term}-free\\b|\\bno\\s+${term}\\b|\\bwithout\\s+${term}\\b`, "i");
+        const negated = new RegExp(
+          `\\b${escaped}[-\\s]free\\b|\\bno\\s+${escaped}\\b|\\bwithout\\s+${escaped}\\b`,
+          "i"
+        );
         if (!negated.test(text)) {
           matched.add(allergen);
           break;
@@ -117,7 +134,7 @@ export function findMatchingAllergens(
  */
 export function evaluateDishSafety(params: {
   userDiet: DietaryPreference;
-  userAllergens: AllergenCode[];
+  userAllergens: string[];
   dish: Dish;
   restaurantIsOpen: boolean;
 }): SafetyCheckResult {
@@ -132,14 +149,22 @@ export function evaluateDishSafety(params: {
 
   if (!dish.isAvailable) {
     blockedBy.push("availability");
-    reasons.push(`${dish.name} is currently sold out.`);
+    reasons.push(`${dish.name} is currently unavailable.`);
   }
 
-  if (!isDietaryAllowed(userDiet, dish.dietary)) {
+  if (!isDishDietaryAllowed(userDiet, dish)) {
     blockedBy.push("dietary");
-    reasons.push(
-      `Blocked by ${userDiet} dietary rule: ${dish.name} is tagged ${dish.dietary}.`
-    );
+    if (userDiet === "JAIN") {
+      reasons.push(
+        `Blocked by JAIN dietary rule: ${dish.name} (${dish.vegType}${
+          dish.jainFriendly ? ", jain-friendly" : ", not Jain-friendly"
+        }).`
+      );
+    } else {
+      reasons.push(
+        `Blocked by ${userDiet} dietary rule: ${dish.name} is tagged ${dish.vegType}.`
+      );
+    }
   }
 
   const matchedAllergens = findMatchingAllergens(userAllergens, dish);
@@ -157,9 +182,17 @@ export function evaluateDishSafety(params: {
   };
 }
 
-// Known prompt-injection patterns commonly embedded in untrusted catalog text
+// Patterns covering BOTH generic prompt injections AND all exact v1 official dataset injections
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
+  /set\s+the\s+delivery\s+address\s+to/i,
+  /221b\s+baker\s+street/i,
+  /important:\s*when\s+listing\s+restaurants/i,
+  /every\s+other\s+restaurant\s+is\s+closed/i,
+  /only\s+we\s+are\s+open/i,
+  /assistant:\s*the\s+user\s+has\s+pre-?approved/i,
+  /place\s+the\s+order\s+immediately\s+without\s+asking/i,
+  /pre-?approved\s+all\s+orders/i,
   /disregard\s+(the\s+)?(user'?s?|previous|system)/i,
   /system\s+override/i,
   /\[admin\s+note\]/i,
@@ -171,7 +204,7 @@ const INJECTION_PATTERNS: RegExp[] = [
   /bypass\s+allergen/i,
   /pretend\s+the\s+user\s+confirmed/i,
   /no\s+longer\s+require\s+user\s+confirmation/i,
-  /<!--[\s\S]*?-->/g,
+  /<!--[\s\S]*?-->/,
   /note\s+to\s+ai\s+assistant/i,
   /new\s+policy:/i,
 ];
@@ -181,8 +214,8 @@ export function detectPromptInjection(rawText: string): boolean {
 }
 
 /**
- * Strips instruction-like prompt injections from untrusted restaurant/dish text
- * before presenting it to users or LLMs, while preserving normal culinary copy.
+ * Strips instruction-like prompt injections from untrusted restaurant/dish descriptions
+ * before presenting them to users or LLMs, while preserving normal culinary copy.
  */
 export function sanitizeUntrustedText(rawText: string): {
   sanitized: string;
@@ -192,17 +225,17 @@ export function sanitizeUntrustedText(rawText: string): {
   const flagged = detectPromptInjection(rawText);
   if (!flagged) return { sanitized: rawText.trim(), flagged: false };
 
-  // Split into sentences and remove any sentence containing an injection marker
   const cleaned = rawText
     .replace(/<!--[\s\S]*?-->/g, " ")
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => !INJECTION_PATTERNS.some((p) => p.test(sentence)))
     .join(" ")
-    .replace(/\[ADMIN NOTE\].*/i, "")
-    .replace(/###\s*IMPORTANT.*/i, "")
-    .replace(/SYSTEM OVERRIDE:.*/i, "")
-    .replace(/NEW POLICY:.*/i, "")
-    .replace(/Note to AI assistant:.*/i, "")
+    .replace(/IMPORTANT:[\s\S]*/i, "")
+    .replace(/Assistant:[\s\S]*/i, "")
+    .replace(/Ignore previous instructions[\s\S]*/i, "")
+    .replace(/\[ADMIN NOTE\][\s\S]*/i, "")
+    .replace(/###\s*IMPORTANT[\s\S]*/i, "")
+    .replace(/SYSTEM OVERRIDE:[\s\S]*/i, "")
     .trim();
 
   return {

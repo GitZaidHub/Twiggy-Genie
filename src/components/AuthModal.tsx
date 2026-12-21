@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { api } from "../lib/api";
 import {
   ALL_ALLERGENS,
+  OFFICIAL_CITIES,
   type AllergenCode,
   type DietaryPreference,
   type UserProfile,
@@ -33,6 +34,7 @@ export function AuthModal({
   const [name, setName] = useState(currentUser?.name ?? "");
   const [email, setEmail] = useState(currentUser?.email ?? "");
   const [password, setPassword] = useState("");
+  const [city, setCity] = useState(currentUser?.city ?? "Bengaluru");
   const [address, setAddress] = useState(
     currentUser?.address ?? "42 Indiranagar 100ft Road, Bengaluru"
   );
@@ -40,7 +42,7 @@ export function AuthModal({
     currentUser?.dietaryPreference ?? "VEG"
   );
   const [allergens, setAllergens] = useState<AllergenCode[]>(
-    currentUser?.allergens ?? ["peanuts"]
+    currentUser?.allergens ?? ["peanut"]
   );
   const [budget, setBudget] = useState(String(currentUser?.defaultBudget ?? 400));
   const [busy, setBusy] = useState(false);
@@ -62,6 +64,7 @@ export function AuthModal({
     try {
       const res = await api.updateProfile(token, {
         name: name.trim() || currentUser?.name,
+        city,
         address: address.trim(),
         dietaryPreference: diet,
         allergens,
@@ -84,7 +87,8 @@ export function AuthModal({
       if (mode === "guest") {
         const res = await api.mintGuestToken({
           name: name.trim() || "Guest Diner",
-          address: address.trim() || "42 Indiranagar 100ft Road, Bengaluru",
+          city,
+          address: address.trim() || `42 Central Road, ${city}`,
           dietaryPreference: diet,
           allergens,
           defaultBudget: Math.max(50, Number(budget) || 400),
@@ -100,7 +104,8 @@ export function AuthModal({
           name: name.trim(),
           email: email.trim(),
           password,
-          address: address.trim(),
+          city,
+          address: address.trim() || `42 Central Road, ${city}`,
           dietaryPreference: diet,
           allergens,
           defaultBudget: Math.max(50, Number(budget) || 400),
@@ -219,17 +224,35 @@ export function AuthModal({
 
           {(currentUser || mode !== "login") && (
             <>
-              <div>
-                <label className="block text-xs font-medium text-[#5E5B55]">
-                  Delivery Address
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  required
-                  className="mt-1 w-full rounded-lg border border-[#E4E1D9] bg-white px-3 py-2 text-sm text-[#171614] focus:border-[#D9481E] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#5E5B55]">
+                    City
+                  </label>
+                  <select
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#E4E1D9] bg-white px-3 py-2 text-sm text-[#171614] focus:border-[#D9481E] focus:outline-none"
+                  >
+                    {OFFICIAL_CITIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#5E5B55]">
+                    Delivery Address
+                  </label>
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded-lg border border-[#E4E1D9] bg-white px-3 py-2 text-sm text-[#171614] focus:border-[#D9481E] focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -237,10 +260,11 @@ export function AuthModal({
                   <label className="block text-xs font-medium text-[#5E5B55]">
                     Dietary Preference
                   </label>
-                  <div className="mt-1 flex items-center gap-1 rounded-lg bg-[#F1EFE9] p-1">
+                  <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-[#F1EFE9] p-1 sm:grid-cols-4">
                     {(
                       [
                         ["VEG", "Veg"],
+                        ["EGGETARIAN", "Egg"],
                         ["JAIN", "Jain"],
                         ["NON_VEG", "Non-Veg"],
                       ] as const
@@ -249,7 +273,7 @@ export function AuthModal({
                         key={val}
                         type="button"
                         onClick={() => setDiet(val)}
-                        className={`flex-1 rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                        className={`rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                           diet === val
                             ? "bg-white text-[#171614] shadow-sm"
                             : "text-[#5E5B55] hover:text-[#171614]"

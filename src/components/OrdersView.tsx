@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { formatINR } from "../lib/api";
 import { ORDER_STAGES, type Order } from "../lib/types";
@@ -29,21 +28,6 @@ export function OrdersView({
   onAdvanceOrder,
   onBrowseExplore,
 }: OrdersViewProps) {
-  const [, setTick] = useState(0);
-
-  // Poll every 6s while any order is active so the simulated lifecycle updates live
-  useEffect(() => {
-    const hasActive = orders.some(
-      (o) =>
-        o.status !== "DELIVERED" && o.status !== "CANCELLED"
-    );
-    if (!hasActive) return;
-    const timer = setInterval(() => {
-      onRefresh();
-      setTick((t) => t + 1);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [orders, onRefresh]);
 
   if (orders.length === 0) {
     return (
@@ -72,7 +56,7 @@ export function OrdersView({
             Your Orders
           </h1>
           <p className="mt-1 text-sm text-[#5E5B55]">
-            Live order simulation advances automatically every ~22 seconds, or advance manually to test transitions.
+            Live order updates stream automatically from the server every ~22 seconds, or advance manually to test transitions.
           </p>
         </div>
         <button

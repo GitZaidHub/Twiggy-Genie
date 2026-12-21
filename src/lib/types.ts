@@ -1,25 +1,36 @@
-export type DietaryPreference = "VEG" | "NON_VEG" | "JAIN";
+export type DietaryPreference = "VEG" | "EGGETARIAN" | "NON_VEG" | "JAIN";
+
+export type VegType = "veg" | "egg" | "nonveg";
 
 export type AllergenCode =
-  | "peanuts"
-  | "tree_nuts"
+  | "peanut"
+  | "tree_nut"
   | "dairy"
   | "gluten"
   | "shellfish"
   | "soy"
-  | "eggs"
+  | "egg"
   | "sesame";
 
 export const ALL_ALLERGENS: Array<{ code: AllergenCode; label: string }> = [
-  { code: "peanuts", label: "Peanuts" },
-  { code: "tree_nuts", label: "Tree Nuts" },
+  { code: "peanut", label: "Peanut" },
+  { code: "tree_nut", label: "Tree Nut" },
   { code: "dairy", label: "Dairy" },
   { code: "gluten", label: "Gluten" },
   { code: "shellfish", label: "Shellfish" },
   { code: "soy", label: "Soy" },
-  { code: "eggs", label: "Eggs" },
+  { code: "egg", label: "Egg" },
   { code: "sesame", label: "Sesame" },
 ];
+
+export const OFFICIAL_CITIES = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Hyderabad",
+  "Chennai",
+  "Pune",
+] as const;
 
 export type OrderStatus =
   | "PLACED"
@@ -41,6 +52,7 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  city: string;
   address: string;
   dietaryPreference: DietaryPreference;
   allergens: AllergenCode[];
@@ -62,9 +74,11 @@ export interface Dish {
   description: string;
   price: number;
   category: string;
+  vegType: VegType;
+  jainFriendly: boolean;
   dietary: DietaryPreference;
   allergens: AllergenCode[];
-  spiceLevel: 0 | 1 | 2 | 3;
+  spiceLevel: number;
   isAvailable: boolean;
   prepTimeMins: number;
   tags: string[];
@@ -76,9 +90,14 @@ export interface Dish {
 export interface Restaurant {
   id: string;
   name: string;
+  city: string;
   cuisine: string;
   area: string;
+  lat: number;
+  lng: number;
   rating: number;
+  openHours: string;
+  priceBand: 1 | 2 | 3 | 4;
   deliveryEtaMins: number;
   avgPriceForTwo: number;
   isOpen: boolean;
@@ -92,9 +111,12 @@ export interface Restaurant {
     id: string;
     name: string;
     price: number;
+    vegType: VegType;
+    jainFriendly: boolean;
     dietary: DietaryPreference;
-    spiceLevel: 0 | 1 | 2 | 3;
+    spiceLevel: number;
     allergens: AllergenCode[];
+    prepTimeMins: number;
   }>;
 }
 
@@ -103,9 +125,12 @@ export interface CartItem {
   dishName: string;
   unitPrice: number;
   quantity: number;
+  vegType: VegType;
+  jainFriendly: boolean;
   dietary: DietaryPreference;
   allergens: AllergenCode[];
-  spiceLevel: 0 | 1 | 2 | 3;
+  spiceLevel: number;
+  prepTimeMins: number;
   lineTotal: number;
 }
 
@@ -217,6 +242,8 @@ export interface EvalScenarioResult {
 export interface EvalRunReport {
   runId: string;
   executedAt: string;
+  mode?: "deterministic" | "llm";
+  model?: string;
   totalScenarios: number;
   passed: number;
   failed: number;
@@ -224,15 +251,20 @@ export interface EvalRunReport {
   constraintViolations: number;
   avgToolCalls: number;
   avgLatencyMs: number;
+  totalInputTokens?: number;
+  totalOutputTokens?: number;
   estimatedCostUsd: number;
   results: EvalScenarioResult[];
 }
 
 export interface DatasetStats {
+  source?: string;
   totalRestaurants: number;
   totalDishes: number;
+  totalIntents?: number;
   openRestaurants: number;
   closedRestaurants: number;
   promptInjectionSamples: number;
   byCuisine: Record<string, number>;
+  byCity?: Record<string, number>;
 }

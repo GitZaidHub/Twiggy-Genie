@@ -11,6 +11,7 @@ import type {
   Restaurant,
   ToolTrace,
   UserProfile,
+  VegType,
 } from "./types";
 
 export const CUISINE_IMAGES: Record<Restaurant["imageCategory"], string> = {
@@ -51,6 +52,7 @@ export const api = {
     name: string;
     email: string;
     password: string;
+    city: string;
     address: string;
     dietaryPreference: DietaryPreference;
     allergens: AllergenCode[];
@@ -69,6 +71,7 @@ export const api = {
 
   mintGuestToken: (payload?: {
     name?: string;
+    city?: string;
     address?: string;
     dietaryPreference?: DietaryPreference;
     allergens?: AllergenCode[];
@@ -87,7 +90,7 @@ export const api = {
     updates: Partial<
       Pick<
         UserProfile,
-        "name" | "address" | "dietaryPreference" | "allergens" | "defaultBudget"
+        "name" | "city" | "address" | "dietaryPreference" | "allergens" | "defaultBudget"
       >
     >
   ) =>
@@ -104,6 +107,7 @@ export const api = {
     params: {
       query?: string;
       cuisine?: string;
+      city?: string;
       dietary?: string;
       maxPrice?: string;
       maxEta?: string;
@@ -115,6 +119,7 @@ export const api = {
     const sp = new URLSearchParams();
     if (params.query) sp.set("query", params.query);
     if (params.cuisine && params.cuisine !== "All") sp.set("cuisine", params.cuisine);
+    if (params.city && params.city !== "All cities") sp.set("city", params.city);
     if (params.dietary && params.dietary !== "ALL") sp.set("dietary", params.dietary);
     if (params.maxPrice) sp.set("maxPrice", params.maxPrice);
     if (params.maxEta) sp.set("maxEta", params.maxEta);
@@ -231,8 +236,11 @@ export const api = {
   getEvalReports: () =>
     request<{ reports: EvalRunReport[] }>("/api/eval/reports"),
 
-  runEvalSuite: () =>
-    request<{ report: EvalRunReport }>("/api/eval/run", { method: "POST" }),
+  runEvalSuite: (options?: { mode?: "deterministic" | "llm"; intentLimit?: number }) =>
+    request<{ report: EvalRunReport }>("/api/eval/run", {
+      method: "POST",
+      body: JSON.stringify(options ?? { mode: "deterministic" }),
+    }),
 };
 
 export interface StreamCallbacks {
@@ -335,19 +343,95 @@ export async function streamGenieChat(params: {
   }
 }
 
+export async function streamOrderStatus(params: {
+  token: string;
+  orderId: string;
+  onOrder: (order: Order) => void;
+  signal: AbortSignal;
+}) {
+  const { token, orderId, onOrder, signal } = params;
+  const terminal = (s: Order["status"]) => s === "DELIVERED" || s === "CANCELLED";
+  let retryDelayMs = 1500;
+
+  while (!signal.aborted) {
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/stream`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "text/event-stream",
+        },
+        signal,
+      });
+      if (res.status === 401 || res.status === 403 || res.status === 404) {
+        return;
+      }
+      if (!res.ok || !res.body) {
+        throw new Error(`Order stream failed (${res.status})`);
+      }
+
+      retryDelayMs = 1500;
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (!signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split("\n\n");
+        buffer = chunks.pop() ?? "";
+
+        for (const chunk of chunks) {
+          const line = chunk.trim();
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const evt = JSON.parse(jsonStr) as { order?: Order };
+            if (evt.order) {
+              onOrder(evt.order);
+              if (terminal(evt.order.status)) {
+                return;
+              }
+            }
+          } catch {
+            // Ignore malformed or keep-alive SSE chunk
+          }
+        }
+      }
+    } catch {
+      if (signal.aborted) return;
+    }
+
+    if (signal.aborted) return;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    retryDelayMs = Math.min(8000, Math.round(retryDelayMs * 1.5));
+  }
+}
+
 export function formatINR(amount: number): string {
   return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }
 
-export function spiceLabel(level: 0 | 1 | 2 | 3): string {
-  if (level === 0) return "Mild";
-  if (level === 1) return "Medium";
-  if (level === 2) return "Spicy";
-  return "Extra Spicy";
+export function spiceLabel(level: number): string {
+  if (level <= 0) return "Mild (0/5)";
+  if (level === 1) return "Light (1/5)";
+  if (level === 2) return "Medium (2/5)";
+  if (level === 3) return "Spicy (3/5)";
+  if (level === 4) return "Very Spicy (4/5)";
+  return "Fiery (5/5)";
 }
 
 export function dietaryLabel(d: DietaryPreference): string {
   if (d === "JAIN") return "Jain";
   if (d === "VEG") return "Vegetarian";
+  if (d === "EGGETARIAN") return "Eggetarian";
+  return "Non-Veg";
+}
+
+export function vegTypeLabel(vegType: VegType, jainFriendly: boolean): string {
+  if (vegType === "veg" && jainFriendly) return "Veg · Jain";
+  if (vegType === "veg") return "Veg";
+  if (vegType === "egg") return "Egg";
   return "Non-Veg";
 }

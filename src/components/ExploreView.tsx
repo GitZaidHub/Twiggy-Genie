@@ -7,8 +7,9 @@ import {
   formatINR,
   HERO_IMAGE,
   spiceLabel,
+  vegTypeLabel,
 } from "../lib/api";
-import type { Dish, Restaurant, UserProfile } from "../lib/types";
+import { OFFICIAL_CITIES, type Dish, type Restaurant, type UserProfile } from "../lib/types";
 
 interface ExploreViewProps {
   token: string | null;
@@ -17,7 +18,17 @@ interface ExploreViewProps {
   onAskGenieAboutRestaurant: (restaurant: Restaurant) => void;
 }
 
-const CUISINES = ["All", "North Indian", "South Indian", "Hyderabadi", "Indo-Chinese"];
+const CUISINES = [
+  "All",
+  "South Indian",
+  "North Indian",
+  "Chinese",
+  "Biryani",
+  "Street Food",
+  "Healthy",
+  "Desserts",
+  "Seafood",
+];
 
 export function ExploreView({
   token,
@@ -27,6 +38,7 @@ export function ExploreView({
 }: ExploreViewProps) {
   const [query, setQuery] = useState("");
   const [cuisine, setCuisine] = useState("All");
+  const [city, setCity] = useState("All cities");
   const [dietary, setDietary] = useState("ALL");
   const [maxEta, setMaxEta] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
@@ -50,6 +62,7 @@ export function ExploreView({
           {
             query,
             cuisine,
+            city,
             dietary,
             maxEta,
             openOnly,
@@ -75,7 +88,7 @@ export function ExploreView({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, cuisine, dietary, maxEta, openOnly, token]);
+  }, [query, cuisine, city, dietary, maxEta, openOnly, token]);
 
   const openMenu = async (rest: Restaurant, filterSafe = safeOnly) => {
     setSelectedRest(rest);
@@ -118,7 +131,7 @@ export function ExploreView({
       <section className="grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] lg:grid-cols-12">
         <div className="flex flex-col justify-center p-8 lg:col-span-6 lg:p-10">
           <p className="text-xs font-medium text-[#5E5B55]">
-            120 restaurants · 3,000 dishes · 4 cuisines
+            120 restaurants · 3,000 dishes · 6 cities · 8 cuisines
           </p>
           <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#171614] text-balance lg:text-4xl">
             Every menu checked against your diet and allergies.
@@ -181,6 +194,20 @@ export function ExploreView({
           </div>
 
           <select
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            aria-label="City filter"
+            className="rounded-lg border border-[#E4E1D9] bg-white px-3 py-2 text-xs text-[#171614] focus:border-[#D9481E] focus:outline-none"
+          >
+            <option value="All cities">All cities</option>
+            {OFFICIAL_CITIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={dietary}
             onChange={(e) => setDietary(e.target.value)}
             aria-label="Dietary filter"
@@ -188,6 +215,7 @@ export function ExploreView({
           >
             <option value="ALL">All diets</option>
             <option value="VEG">Vegetarian</option>
+            <option value="EGGETARIAN">Eggetarian</option>
             <option value="JAIN">Jain</option>
           </select>
 
@@ -256,9 +284,12 @@ export function ExploreView({
               </div>
               <div className="p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="truncate font-display text-base font-semibold text-[#171614]">
-                    {rest.name}
-                  </h3>
+                  <div className="min-w-0">
+                    <h3 className="truncate font-display text-base font-semibold text-[#171614]">
+                      {rest.name}
+                    </h3>
+                    <span className="font-mono text-[11px] text-[#827E76]">{rest.id}</span>
+                  </div>
                   <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[#171614]">
                     {rest.rating.toFixed(1)}
                   </span>
@@ -268,7 +299,7 @@ export function ExploreView({
                   <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                     ·
                   </span>
-                  {rest.area}
+                  {rest.city}
                   <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                     ·
                   </span>
@@ -285,10 +316,10 @@ export function ExploreView({
                         : "font-medium text-[#B91C1C]"
                     }
                   >
-                    {rest.isOpen ? "Open" : "Closed"}
+                    {rest.isOpen ? `Open · ${rest.openHours}` : "Closed"}
                   </span>
                   <span className="font-mono tabular-nums text-[#5E5B55]">
-                    {formatINR(rest.avgPriceForTwo)} for two
+                    {"₹".repeat(rest.priceBand ?? 2)} · {formatINR(rest.avgPriceForTwo)} for two
                   </span>
                 </div>
               </div>
@@ -396,9 +427,12 @@ export function ExploreView({
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#171614]">{dish.name}</p>
+                        <div className="flex items-baseline gap-2">
+                          <p className="text-sm font-medium text-[#171614]">{dish.name}</p>
+                          <span className="font-mono text-[11px] text-[#827E76]">{dish.id}</span>
+                        </div>
                         <p className="mt-0.5 text-xs text-[#5E5B55]">
-                          {dietaryLabel(dish.dietary)}
+                          {vegTypeLabel(dish.vegType, dish.jainFriendly)}
                           <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                             ·
                           </span>
@@ -406,7 +440,7 @@ export function ExploreView({
                           <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                             ·
                           </span>
-                          {dish.category}
+                          {dish.prepTimeMins} min prep
                           {dish.allergens.length > 0 && (
                             <>
                               <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
@@ -415,9 +449,6 @@ export function ExploreView({
                               <span>Contains {dish.allergens.join(", ")}</span>
                             </>
                           )}
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-[#5E5B55]">
-                          {dish.description}
                         </p>
                         {blocked && dish.safety && (
                           <p className="mt-1.5 text-xs font-medium text-[#B91C1C]">

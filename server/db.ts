@@ -34,7 +34,10 @@ function emptyState(): PersistedState {
 
 function stripSecrets(user: StoredUser): UserProfile {
   const { passwordHash: _h, passwordSalt: _s, ...profile } = user;
-  return profile;
+  return {
+    ...profile,
+    city: profile.city || "Bengaluru",
+  };
 }
 
 class TwiggyDatabase {
@@ -102,7 +105,7 @@ class TwiggyDatabase {
     updates: Partial<
       Pick<
         UserProfile,
-        "name" | "address" | "dietaryPreference" | "allergens" | "defaultBudget"
+        "name" | "city" | "address" | "dietaryPreference" | "allergens" | "defaultBudget"
       >
     >
   ): UserProfile | null {

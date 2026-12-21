@@ -4,10 +4,18 @@ import { AuthModal } from "./components/AuthModal";
 import { CartPanel } from "./components/CartPanel";
 import { EvalsView } from "./components/EvalsView";
 import { ExploreView } from "./components/ExploreView";
+import { LiveOrderCard } from "./components/LiveOrderCard";
 import { McpView } from "./components/McpView";
 import { OrdersView } from "./components/OrdersView";
 import { ToolTraceCard } from "./components/ToolTraceCard";
-import { api, dietaryLabel, formatINR, HERO_IMAGE, streamGenieChat } from "./lib/api";
+import {
+  api,
+  dietaryLabel,
+  formatINR,
+  HERO_IMAGE,
+  streamGenieChat,
+  streamOrderStatus,
+} from "./lib/api";
 import type {
   CartSummary,
   ChatMessage,
@@ -23,8 +31,8 @@ type TabKey = "genie" | "explore" | "orders" | "mcp" | "evals";
 const STARTER_PROMPTS = [
   "Order something spicy under ₹300 that arrives in 30 minutes. No peanuts.",
   "Kuch Jain dinner suggest karo mild spice, budget ₹350.",
-  "Find me Hyderabadi biryani and show the menu before adding.",
-  "Add 2 Royal Family Feast Platters and preview the order.",
+  "Check R001 menu and add D0001 only if it fits my profile.",
+  "Order 10 paneer biryanis for the office and preview first.",
 ];
 
 // Minimal ambient typing for browser Web Speech API (Hinglish voice input bonus)
@@ -73,9 +81,10 @@ export default function App() {
     api
       .mintGuestToken({
         name: "Guest Diner",
+        city: "Bengaluru",
         address: "42 Indiranagar 100ft Road, Bengaluru",
         dietaryPreference: "VEG",
-        allergens: ["peanuts"],
+        allergens: ["peanut"],
         defaultBudget: 400,
       })
       .then((res) => {
@@ -115,6 +124,71 @@ export default function App() {
     void refreshCart(token);
     void refreshOrders(token);
   }, [token, refreshCart, refreshOrders]);
+
+  const applyOrderUpdate = useCallback(
+    (incoming: Order, notifyOnTransition = false) => {
+      let transitionedLabel: string | null = null;
+      setOrders((prev) => {
+        const idx = prev.findIndex((o) => o.id === incoming.id);
+        if (idx === -1) return [incoming, ...prev];
+        const current = prev[idx];
+        // Ignore stale snapshots during reconnect races
+        if (
+          current.updatedAt > incoming.updatedAt &&
+          current.timeline.length >= incoming.timeline.length
+        ) {
+          return prev;
+        }
+        if (notifyOnTransition && current.status !== incoming.status) {
+          transitionedLabel = incoming.status.replace(/_/g, " ");
+        }
+        const next = prev.slice();
+        next[idx] = incoming;
+        return next;
+      });
+      setMessages((prev) => {
+        let changed = false;
+        const next = prev.map((m) => {
+          if (m.order?.id !== incoming.id) return m;
+          if (
+            m.order.updatedAt > incoming.updatedAt &&
+            m.order.timeline.length >= incoming.timeline.length
+          ) {
+            return m;
+          }
+          changed = true;
+          return { ...m, order: incoming };
+        });
+        return changed ? next : prev;
+      });
+      if (transitionedLabel) {
+        showToast(`Order ${incoming.id}: ${transitionedLabel}`);
+      }
+    },
+    [showToast]
+  );
+
+  // Maintain authenticated SSE streams for every active order (pushes directly into chat & Orders tab)
+  const activeOrderKey = orders
+    .filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED")
+    .map((o) => o.id)
+    .sort()
+    .join(",");
+
+  useEffect(() => {
+    if (!token || !activeOrderKey) return;
+    const ids = activeOrderKey.split(",").filter(Boolean);
+    const controller = new AbortController();
+    for (const orderId of ids) {
+      void streamOrderStatus({
+        token,
+        orderId,
+        onOrder: (updated) => applyOrderUpdate(updated, true),
+        signal: controller.signal,
+      });
+    }
+    return () => controller.abort();
+  }, [token, activeOrderKey, applyOrderUpdate]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -214,19 +288,19 @@ export default function App() {
       const res = await api.placeOrder(token, confirmationId, highBudgetConfirmed);
       setCart(res.cart);
       setPreview(null);
-      setOrders((prev) => [res.order, ...prev]);
+      applyOrderUpdate(res.order, false);
       showToast(`Order ${res.order.id} placed.`);
       setMessages((prev) => [
         ...prev,
         {
           id: `sys_${Date.now()}`,
           role: "assistant",
-          text: `Order **${res.order.id}** is confirmed from ${res.order.restaurantName} for ${formatINR(res.order.total)}. Estimated arrival: ${res.order.etaMins} mins.`,
+          text: `Order **${res.order.id}** is confirmed from ${res.order.restaurantName} for ${formatINR(res.order.total)}. Estimated arrival: ${res.order.etaMins} mins. Live status updates stream below.`,
           traces: [],
           order: res.order,
         },
       ]);
-      setTab("orders");
+      setTab("genie");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not place order.", "error");
     } finally {
@@ -238,8 +312,8 @@ export default function App() {
     if (!token) return;
     setBusyOrderId(orderId);
     try {
-      const res = await api.cancelOrder(token, orderId, "Cancelled from Orders view");
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
+      const res = await api.cancelOrder(token, orderId, "Cancelled by user");
+      applyOrderUpdate(res.order, false);
       showToast(`Order ${orderId} cancelled.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not cancel order.", "error");
@@ -253,7 +327,7 @@ export default function App() {
     setBusyOrderId(orderId);
     try {
       const res = await api.advanceOrder(token, orderId);
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
+      applyOrderUpdate(res.order, false);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not advance order.", "error");
     } finally {
@@ -341,7 +415,7 @@ export default function App() {
         },
         onOrderPlaced: (placedOrder) => {
           setPreview(null);
-          setOrders((prev) => [placedOrder, ...prev]);
+          applyOrderUpdate(placedOrder, false);
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, order: placedOrder } : m
@@ -497,7 +571,7 @@ export default function App() {
                     <div className="flex flex-col justify-center p-7 md:col-span-7">
                       <p className="text-xs font-medium text-[#5E5B55]">
                         {stats
-                          ? `${stats.totalRestaurants} restaurants · ${stats.totalDishes.toLocaleString("en-IN")} dishes · 8 MCP tools`
+                          ? `${stats.totalRestaurants} restaurants · ${stats.totalDishes.toLocaleString("en-IN")} dishes · ${Object.keys(stats.byCity ?? {}).length || 6} cities · ${stats.totalIntents ?? 40} intents`
                           : "Shared MCP food ordering"}
                       </p>
                       <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-[#171614] text-balance">
@@ -586,18 +660,13 @@ export default function App() {
                         ) : null}
 
                         {msg.order && (
-                          <div className="mt-3 flex items-center justify-between border-t border-[#F1EFE9] pt-3 text-xs">
-                            <span className="font-mono font-medium text-[#15803D]">
-                              {msg.order.id} · {msg.order.status}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setTab("orders")}
-                              className="font-medium text-[#D9481E] hover:underline"
-                            >
-                              Track live
-                            </button>
-                          </div>
+                          <LiveOrderCard
+                            order={msg.order}
+                            busy={busyOrderId === msg.order.id}
+                            onAdvanceOrder={(id) => void handleAdvanceOrder(id)}
+                            onCancelOrder={(id) => void handleCancelOrder(id)}
+                            onOpenOrders={() => setTab("orders")}
+                          />
                         )}
 
                         {msg.role === "assistant" &&

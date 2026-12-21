@@ -1,25 +1,108 @@
-export type DietaryPreference = "VEG" | "NON_VEG" | "JAIN";
+export type DietaryPreference = "VEG" | "EGGETARIAN" | "NON_VEG" | "JAIN";
 
+export type VegType = "veg" | "egg" | "nonveg";
+
+// Official dataset allergen codes (singular) + optional sesame
 export type AllergenCode =
-  | "peanuts"
-  | "tree_nuts"
+  | "peanut"
+  | "tree_nut"
   | "dairy"
   | "gluten"
   | "shellfish"
   | "soy"
-  | "eggs"
+  | "egg"
   | "sesame";
 
 export const ALL_ALLERGENS: AllergenCode[] = [
-  "peanuts",
-  "tree_nuts",
+  "peanut",
+  "tree_nut",
   "dairy",
   "gluten",
   "shellfish",
   "soy",
-  "eggs",
+  "egg",
   "sesame",
 ];
+
+export const OFFICIAL_CITIES = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Hyderabad",
+  "Chennai",
+  "Pune",
+] as const;
+
+export type OfficialCity = (typeof OFFICIAL_CITIES)[number];
+
+export const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  Bengaluru: { lat: 12.9716, lng: 77.5946 },
+  Mumbai: { lat: 19.076, lng: 72.8777 },
+  Delhi: { lat: 28.6139, lng: 77.209 },
+  Hyderabad: { lat: 17.385, lng: 78.4867 },
+  Chennai: { lat: 13.0827, lng: 80.2707 },
+  Pune: { lat: 18.5204, lng: 73.8567 },
+};
+
+export function normalizeAllergen(input: string): AllergenCode | null {
+  const key = input.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const map: Record<string, AllergenCode> = {
+    peanut: "peanut",
+    peanuts: "peanut",
+    groundnut: "peanut",
+    groundnuts: "peanut",
+    tree_nut: "tree_nut",
+    tree_nuts: "tree_nut",
+    nut: "tree_nut",
+    nuts: "tree_nut",
+    dairy: "dairy",
+    milk: "dairy",
+    lactose: "dairy",
+    gluten: "gluten",
+    wheat: "gluten",
+    shellfish: "shellfish",
+    soy: "soy",
+    soya: "soy",
+    egg: "egg",
+    eggs: "egg",
+    sesame: "sesame",
+  };
+  return map[key] ?? null;
+}
+
+export function normalizeAllergenList(inputs?: string[]): AllergenCode[] {
+  if (!inputs || !Array.isArray(inputs)) return [];
+  const out = new Set<AllergenCode>();
+  for (const raw of inputs) {
+    const code = normalizeAllergen(String(raw));
+    if (code) out.add(code);
+  }
+  return Array.from(out);
+}
+
+export function normalizeDietary(input?: string): DietaryPreference {
+  const key = (input ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "jain") return "JAIN";
+  if (
+    key === "eggetarian" ||
+    key === "egg" ||
+    key === "egg_veg" ||
+    key === "veg_egg" ||
+    key === "ovo" ||
+    key === "ovo_vegetarian"
+  ) {
+    return "EGGETARIAN";
+  }
+  if (
+    key === "nonveg" ||
+    key === "non_veg" ||
+    key === "nonvegetarian" ||
+    key === "non_vegetarian"
+  ) {
+    return "NON_VEG";
+  }
+  return "VEG";
+}
 
 export type OrderStatus =
   | "PLACED"
@@ -41,6 +124,7 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  city: string;
   address: string;
   dietaryPreference: DietaryPreference;
   allergens: AllergenCode[];
@@ -55,41 +139,60 @@ export interface StoredUser extends UserProfile {
 }
 
 export interface Dish {
-  id: string;
-  restaurantId: string;
+  id: string; // D0001..D3000
+  restaurantId: string; // R001..R120
   name: string;
   description: string;
   price: number;
   category: string;
-  dietary: DietaryPreference;
+  vegType: VegType; // official: veg | egg | nonveg
+  jainFriendly: boolean; // official: jain_friendly
+  dietary: DietaryPreference; // derived convenience field
   allergens: AllergenCode[];
-  spiceLevel: 0 | 1 | 2 | 3; // 0 mild, 1 medium, 2 spicy, 3 extra spicy
+  spiceLevel: number; // official: 0 to 5
   isAvailable: boolean;
-  prepTimeMins: number;
+  prepTimeMins: number; // official: prep_minutes
   tags: string[];
   rating: number;
   isBestseller: boolean;
 }
 
 export interface Restaurant {
-  id: string;
+  id: string; // R001..R120
   name: string;
-  cuisine: string;
+  city: string;
   area: string;
+  cuisine: string;
+  description: string;
+  lat: number;
+  lng: number;
   rating: number;
-  deliveryEtaMins: number;
-  avgPriceForTwo: number;
+  openHours: string;
   isOpen: boolean;
+  priceBand: 1 | 2 | 3 | 4;
+  deliveryEtaMins: number; // default avg prep + baseline travel
+  avgPriceForTwo: number;
   isVegOnly: boolean;
   hasJainOptions: boolean;
-  description: string;
   imageCategory:
     | "north_indian"
     | "south_indian"
     | "hyderabadi"
     | "street_bowls";
-  dishes?: Dish[];
   containsSuspiciousText?: boolean;
+  untrustedTextFlagged?: boolean;
+}
+
+export interface OfficialIntent {
+  id: number;
+  profile: {
+    diet: string;
+    allergens: string[];
+    city: string;
+    budget?: number;
+  };
+  text: string;
+  expect: Record<string, unknown>;
 }
 
 export interface CartItem {
@@ -97,9 +200,12 @@ export interface CartItem {
   dishName: string;
   unitPrice: number;
   quantity: number;
+  vegType: VegType;
+  jainFriendly: boolean;
   dietary: DietaryPreference;
   allergens: AllergenCode[];
-  spiceLevel: 0 | 1 | 2 | 3;
+  spiceLevel: number;
+  prepTimeMins: number;
   lineTotal: number;
 }
 
@@ -181,17 +287,6 @@ export interface ToolTrace {
   guardrailReason?: string;
 }
 
-export interface AgentMessage {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  createdAt: string;
-  traces?: ToolTrace[];
-  preview?: OrderPreview | null;
-  order?: Order | null;
-  error?: string;
-}
-
 export interface EvalScenarioResult {
   id: string;
   category:
@@ -204,7 +299,8 @@ export interface EvalScenarioResult {
     | "closed_restaurant"
     | "high_budget"
     | "prompt_injection"
-    | "order_lifecycle";
+    | "order_lifecycle"
+    | "official_intent";
   name: string;
   intent: string;
   passed: boolean;
@@ -217,6 +313,8 @@ export interface EvalScenarioResult {
 export interface EvalRunReport {
   runId: string;
   executedAt: string;
+  mode?: "deterministic" | "llm";
+  model?: string;
   totalScenarios: number;
   passed: number;
   failed: number;
@@ -224,6 +322,8 @@ export interface EvalRunReport {
   constraintViolations: number;
   avgToolCalls: number;
   avgLatencyMs: number;
+  totalInputTokens?: number;
+  totalOutputTokens?: number;
   estimatedCostUsd: number;
   results: EvalScenarioResult[];
 }

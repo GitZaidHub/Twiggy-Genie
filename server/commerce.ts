@@ -1,19 +1,19 @@
 import crypto from "crypto";
-import { getSeededCatalog } from "./dataset.js";
+import { computeDeliveryEtaMins, getSeededCatalog } from "./dataset.js";
 import { db } from "./db.js";
 import {
   evaluateDishSafety,
   HIGH_BUDGET_THRESHOLD,
-  isDietaryAllowed,
+  isDishDietaryAllowed,
   sanitizeUntrustedText,
 } from "./guardrails.js";
 import {
+  normalizeAllergenList,
   ORDER_LIFECYCLE,
   type AllergenCode,
   type Cart,
   type CartSummary,
   type DietaryPreference,
-  type Dish,
   type Order,
   type OrderPreview,
   type OrderStatus,
@@ -144,6 +144,13 @@ function buildCartSummary(cart: Cart, user: UserProfile): CartSummary {
   const deliveryFee = subtotal > 0 ? DELIVERY_FEE : 0;
   const taxes = subtotal > 0 ? Math.round(subtotal * TAX_RATE) : 0;
   const total = subtotal + deliveryFee + taxes;
+  const maxPrep =
+    cart.items.length > 0
+      ? Math.max(...cart.items.map((i) => i.prepTimeMins ?? 18))
+      : 18;
+  const dynamicEta = rest
+    ? computeDeliveryEtaMins(rest, maxPrep, user.city)
+    : null;
 
   return {
     ...cart,
@@ -153,7 +160,7 @@ function buildCartSummary(cart: Cart, user: UserProfile): CartSummary {
     taxes,
     total,
     restaurantIsOpen: rest ? rest.isOpen : null,
-    deliveryEtaMins: rest ? rest.deliveryEtaMins : null,
+    deliveryEtaMins: dynamicEta,
     requiresHighBudgetConfirmation: total > HIGH_BUDGET_THRESHOLD,
     exceedsUserBudget: total > user.defaultBudget,
     userBudget: user.defaultBudget,
@@ -172,6 +179,7 @@ export function sanitizeRestaurant(r: Restaurant) {
 export interface RestaurantSearchParams {
   query?: string;
   cuisine?: string;
+  city?: string;
   dietary?: DietaryPreference;
   maxPrice?: number;
   minRating?: number;
@@ -189,15 +197,40 @@ export function searchRestaurants(
   const { restaurants, dishes } = getSeededCatalog();
   const q = params.query?.trim().toLowerCase() ?? "";
   const cuisine = params.cuisine?.trim().toLowerCase() ?? "";
-  const area = params.area?.trim().toLowerCase() ?? "";
+  const city = (params.city ?? params.area)?.trim().toLowerCase() ?? "";
   const effectiveDiet = params.dietary;
+  const etaCity = params.city?.trim() || user?.city;
+
+  const restEtaMap = new Map<string, number>();
+  const restAvgPrepMap = new Map<string, number>();
+  for (const r of restaurants) {
+    restAvgPrepMap.set(r.id, 18);
+  }
+  const prepSums = new Map<string, { sum: number; count: number }>();
+  for (const d of dishes) {
+    const cur = prepSums.get(d.restaurantId) ?? { sum: 0, count: 0 };
+    cur.sum += d.prepTimeMins;
+    cur.count += 1;
+    prepSums.set(d.restaurantId, cur);
+  }
+  for (const r of restaurants) {
+    const p = prepSums.get(r.id);
+    const avgPrep = p && p.count > 0 ? Math.round(p.sum / p.count) : 18;
+    restAvgPrepMap.set(r.id, avgPrep);
+    restEtaMap.set(r.id, computeDeliveryEtaMins(r, avgPrep, etaCity ?? r.city));
+  }
 
   const filtered = restaurants.filter((r) => {
+    const eta = restEtaMap.get(r.id) ?? r.deliveryEtaMins;
     if (params.openOnly && !r.isOpen) return false;
     if (params.minRating !== undefined && r.rating < params.minRating) return false;
-    if (params.maxEta !== undefined && r.deliveryEtaMins > params.maxEta) return false;
-    if (params.maxPrice !== undefined && r.avgPriceForTwo > params.maxPrice * 2.5) {
-      // Allow restaurants that carry dishes within maxPrice even if avgForTwo is higher
+    if (params.maxEta !== undefined && eta > params.maxEta) return false;
+    if (city && !r.city.toLowerCase().includes(city) && !r.area.toLowerCase().includes(city)) {
+      return false;
+    }
+    if (cuisine && !r.cuisine.toLowerCase().includes(cuisine)) return false;
+
+    if (params.maxPrice !== undefined) {
       const hasBudgetDish = dishes.some(
         (d) =>
           d.restaurantId === r.id &&
@@ -213,19 +246,31 @@ export function searchRestaurants(
       );
       if (!hasBudgetDish) return false;
     }
-    if (cuisine && !r.cuisine.toLowerCase().includes(cuisine)) return false;
-    if (area && !r.area.toLowerCase().includes(area)) return false;
-    if (effectiveDiet === "JAIN" && !r.hasJainOptions) return false;
-    if (effectiveDiet === "VEG" && !r.isVegOnly) {
-      // Still include mixed restaurants that have veg dishes
+
+    if (effectiveDiet === "JAIN") {
+      const hasJain = dishes.some(
+        (d) => d.restaurantId === r.id && d.isAvailable && d.vegType === "veg" && d.jainFriendly
+      );
+      if (!hasJain) return false;
+    }
+    if (effectiveDiet === "VEG") {
       const hasVeg = dishes.some(
-        (d) => d.restaurantId === r.id && (d.dietary === "VEG" || d.dietary === "JAIN")
+        (d) => d.restaurantId === r.id && d.isAvailable && d.vegType === "veg"
       );
       if (!hasVeg) return false;
     }
+    if (effectiveDiet === "EGGETARIAN") {
+      const hasVegOrEgg = dishes.some(
+        (d) =>
+          d.restaurantId === r.id &&
+          d.isAvailable &&
+          (d.vegType === "veg" || d.vegType === "egg")
+      );
+      if (!hasVegOrEgg) return false;
+    }
 
     if (q) {
-      const restText = `${r.name} ${r.cuisine} ${r.area}`.toLowerCase();
+      const restText = `${r.id} ${r.name} ${r.cuisine} ${r.city}`.toLowerCase();
       if (restText.includes(q)) return true;
       const matchesDish = dishes.some(
         (d) =>
@@ -241,13 +286,14 @@ export function searchRestaurants(
   filtered.sort((a, b) => {
     if (a.isOpen !== b.isOpen) return a.isOpen ? -1 : 1;
     if (b.rating !== a.rating) return b.rating - a.rating;
-    return a.deliveryEtaMins - b.deliveryEtaMins;
+    return (restEtaMap.get(a.id) ?? a.deliveryEtaMins) - (restEtaMap.get(b.id) ?? b.deliveryEtaMins);
   });
 
   const offset = Math.max(0, params.offset ?? 0);
   const limit = Math.min(120, Math.max(1, params.limit ?? 20));
   const slice = filtered.slice(offset, offset + limit).map((r) => {
     const safeR = sanitizeRestaurant(r);
+    const dynamicEta = restEtaMap.get(r.id) ?? r.deliveryEtaMins;
     const matchingDishes = dishes.filter((d) => {
       if (d.restaurantId !== r.id || !d.isAvailable) return false;
       if (params.maxPrice !== undefined && d.price > params.maxPrice) return false;
@@ -259,24 +305,30 @@ export function searchRestaurants(
           restaurantIsOpen: true,
         });
         if (!safety.allowed) return false;
-      } else if (effectiveDiet && !isDietaryAllowed(effectiveDiet, d.dietary)) {
+      } else if (effectiveDiet && !isDishDietaryAllowed(effectiveDiet, d)) {
         return false;
       }
       if (q) {
+        const restMatches = `${r.id} ${r.name} ${r.cuisine} ${r.city}`.toLowerCase().includes(q);
+        if (restMatches) return true;
         return `${d.name} ${d.description} ${d.tags.join(" ")}`.toLowerCase().includes(q);
       }
       return true;
     });
     return {
       ...safeR,
+      deliveryEtaMins: dynamicEta,
       safeDishMatches: matchingDishes.length,
       sampleDishes: matchingDishes.slice(0, 3).map((d) => ({
         id: d.id,
         name: d.name,
         price: d.price,
+        vegType: d.vegType,
+        jainFriendly: d.jainFriendly,
         dietary: d.dietary,
         spiceLevel: d.spiceLevel,
         allergens: d.allergens,
+        prepTimeMins: d.prepTimeMins,
       })),
     };
   });
@@ -306,19 +358,21 @@ export function getRestaurantMenu(
   user?: UserProfile | null
 ) {
   const { restaurants, dishes } = getSeededCatalog();
-  const restaurant = restaurants.find((r) => r.id === restaurantId);
+  const normalizedRestId = restaurantId.trim().toUpperCase();
+  const restaurant = restaurants.find((r) => r.id.toUpperCase() === normalizedRestId);
   if (!restaurant) {
     throw new CommerceError(`Restaurant "${restaurantId}" not found.`, 404, "RESTAURANT_NOT_FOUND");
   }
 
   const effectiveDiet = filters.dietary ?? user?.dietaryPreference ?? "NON_VEG";
-  const effectiveAllergens = Array.from(
-    new Set([...(user?.allergens ?? []), ...(filters.excludeAllergens ?? [])])
-  );
+  const effectiveAllergens = normalizeAllergenList([
+    ...(user?.allergens ?? []),
+    ...(filters.excludeAllergens ?? []),
+  ]);
   const q = filters.query?.trim().toLowerCase() ?? "";
 
   const restDishes = dishes
-    .filter((d) => d.restaurantId === restaurantId)
+    .filter((d) => d.restaurantId === restaurant.id)
     .map((d) => {
       const safety = evaluateDishSafety({
         userDiet: effectiveDiet,
@@ -361,6 +415,7 @@ export function searchDishes(
   params: {
     query?: string;
     cuisine?: string;
+    city?: string;
     maxPrice?: number;
     minSpice?: number;
     maxSpice?: number;
@@ -375,6 +430,7 @@ export function searchDishes(
   const restMap = new Map(restaurants.map((r) => [r.id, r]));
   const q = params.query?.trim().toLowerCase() ?? "";
   const cuisine = params.cuisine?.trim().toLowerCase() ?? "";
+  const city = params.city?.trim().toLowerCase() ?? "";
 
   const matches = dishes
     .map((d) => {
@@ -382,14 +438,16 @@ export function searchDishes(
       if (!rest) return null;
       if (params.openOnly !== false && !rest.isOpen) return null;
       if (cuisine && !rest.cuisine.toLowerCase().includes(cuisine)) return null;
-      if (params.maxEta !== undefined && rest.deliveryEtaMins > params.maxEta) return null;
+      if (city && !rest.city.toLowerCase().includes(city)) return null;
+      const dynamicEta = computeDeliveryEtaMins(rest, d.prepTimeMins, params.city || user.city);
+      if (params.maxEta !== undefined && dynamicEta > params.maxEta) return null;
       if (params.maxPrice !== undefined && d.price > params.maxPrice) return null;
       if (params.minSpice !== undefined && d.spiceLevel < params.minSpice) return null;
       if (params.maxSpice !== undefined && d.spiceLevel > params.maxSpice) return null;
       if (!d.isAvailable) return null;
 
       if (q) {
-        const hay = `${d.name} ${d.description} ${d.category} ${d.tags.join(" ")} ${rest.cuisine} ${rest.name}`.toLowerCase();
+        const hay = `${d.id} ${d.name} ${d.description} ${d.category} ${d.tags.join(" ")} ${rest.cuisine} ${rest.name} ${rest.city}`.toLowerCase();
         if (!hay.includes(q)) return null;
       }
 
@@ -406,9 +464,10 @@ export function searchDishes(
         ...d,
         restaurantName: rest.name,
         restaurantCuisine: rest.cuisine,
-        restaurantArea: rest.area,
+        restaurantArea: rest.city,
+        restaurantCity: rest.city,
         restaurantRating: rest.rating,
-        deliveryEtaMins: rest.deliveryEtaMins,
+        deliveryEtaMins: dynamicEta,
         safety,
       };
     })
@@ -441,7 +500,8 @@ export function addToCart(
 ): CartSummary {
   const qty = Math.max(1, Math.min(20, Math.floor(params.quantity ?? 1)));
   const { restaurants, dishes } = getSeededCatalog();
-  const dish = dishes.find((d) => d.id === params.dishId);
+  const normalizedDishId = params.dishId.trim().toUpperCase();
+  const dish = dishes.find((d) => d.id.toUpperCase() === normalizedDishId);
   if (!dish) {
     throw new CommerceError(`Dish "${params.dishId}" not found.`, 404, "DISH_NOT_FOUND");
   }
@@ -498,9 +558,12 @@ export function addToCart(
       dishName: dish.name,
       unitPrice: dish.price,
       quantity: qty,
+      vegType: dish.vegType,
+      jainFriendly: dish.jainFriendly,
       dietary: dish.dietary,
       allergens: dish.allergens,
       spiceLevel: dish.spiceLevel,
+      prepTimeMins: dish.prepTimeMins,
       lineTotal: dish.price * qty,
     });
   }
@@ -515,7 +578,8 @@ export function updateCartItemQuantity(
   quantity: number
 ): CartSummary {
   const cart = db.getCart(user.id);
-  const idx = cart.items.findIndex((i) => i.dishId === dishId);
+  const normalizedDishId = dishId.trim().toUpperCase();
+  const idx = cart.items.findIndex((i) => i.dishId.toUpperCase() === normalizedDishId);
   if (idx === -1) {
     throw new CommerceError(`Dish "${dishId}" is not in your cart.`, 404, "CART_ITEM_NOT_FOUND");
   }
@@ -601,7 +665,7 @@ export function previewOrder(user: UserProfile): OrderPreview {
     deliveryFee: summary.deliveryFee,
     taxes: summary.taxes,
     total: summary.total,
-    etaMins: restaurant.deliveryEtaMins,
+    etaMins: summary.deliveryEtaMins ?? restaurant.deliveryEtaMins,
     cartHash: computeCartHash(cart),
     requiresHighBudgetConfirmation: summary.total > HIGH_BUDGET_THRESHOLD,
     exceedsUserBudget: summary.total > user.defaultBudget,
@@ -753,7 +817,8 @@ export function getUserOrders(user: UserProfile): Order[] {
 }
 
 export function trackOrder(user: UserProfile, orderId: string): Order {
-  const order = db.getOrderById(orderId);
+  const normalizedOrderId = orderId.trim().toUpperCase();
+  const order = db.getOrderById(normalizedOrderId);
   if (!order) {
     throw new CommerceError(`Order "${orderId}" not found.`, 404, "ORDER_NOT_FOUND");
   }

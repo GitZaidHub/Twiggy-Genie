@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { dietaryLabel, formatINR, spiceLabel } from "../lib/api";
+import { dietaryLabel, formatINR, spiceLabel, vegTypeLabel } from "../lib/api";
 import type { CartSummary, OrderPreview, UserProfile } from "../lib/types";
 
 interface CartPanelProps {
@@ -133,7 +133,7 @@ export function CartPanel({
                     {item.dishName}
                   </p>
                   <p className="mt-0.5 text-xs text-[#5E5B55]">
-                    {dietaryLabel(item.dietary)}
+                    {vegTypeLabel(item.vegType, item.jainFriendly)}
                     <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                       ·
                     </span>

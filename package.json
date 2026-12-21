@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "eval": "tsx scripts/run-eval.ts"
+    "eval": "tsx scripts/run-eval.ts",
+    "eval:llm": "tsx scripts/run-eval.ts --mode llm --limit 25",
+    "test": "tsx scripts/run-eval.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

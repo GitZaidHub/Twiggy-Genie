@@ -31,37 +31,35 @@ import {
   trackOrder,
   updateCartItemQuantity,
 } from "./server/commerce.js";
-import { getCuisineStats } from "./server/dataset.js";
+import { getCuisineStats, getOfficialIntents } from "./server/dataset.js";
 import { db } from "./server/db.js";
 import { runEndToEndEvaluationSuite } from "./server/eval.js";
 import { callMcpToolOverHttp, handleMcpRequest, MCP_TOOL_CATALOG } from "./server/mcp.js";
-import type { AllergenCode, DietaryPreference } from "./server/types.js";
+import {
+  normalizeAllergenList,
+  normalizeDietary,
+  type DietaryPreference,
+} from "./server/types.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
 
-const AllergenEnum = z.enum([
-  "peanuts",
-  "tree_nuts",
-  "dairy",
-  "gluten",
-  "shellfish",
-  "soy",
-  "eggs",
-  "sesame",
-]);
-const DietaryEnum = z.enum(["VEG", "NON_VEG", "JAIN"]);
+const FlexibleDietary = z.string().min(1).max(32);
+const FlexibleAllergens = z.array(z.string().min(1).max(40));
 
 const SignupSchema = z.object({
   name: z.string().min(2).max(80),
   email: z.string().email().max(120),
   password: z.string().min(6).max(128),
+  city: z.string().min(2).max(60).optional(),
   address: z.string().min(4).max(240).optional(),
-  dietaryPreference: DietaryEnum.optional(),
-  allergens: z.array(AllergenEnum).optional(),
-  defaultBudget: z.number().min(50).max(50000).optional(),
+  dietaryPreference: FlexibleDietary.optional(),
+  diet: FlexibleDietary.optional(),
+  allergens: FlexibleAllergens.optional(),
+  defaultBudget: z.number().min(0).max(100000).optional(),
+  budget: z.number().min(0).max(100000).optional(),
 });
 
 const LoginSchema = z.object({
@@ -71,19 +69,25 @@ const LoginSchema = z.object({
 
 const ProfileUpdateSchema = z.object({
   name: z.string().min(2).max(80).optional(),
+  city: z.string().min(2).max(60).optional(),
   address: z.string().min(4).max(240).optional(),
-  dietaryPreference: DietaryEnum.optional(),
-  allergens: z.array(AllergenEnum).optional(),
-  defaultBudget: z.number().min(50).max(50000).optional(),
+  dietaryPreference: FlexibleDietary.optional(),
+  diet: FlexibleDietary.optional(),
+  allergens: FlexibleAllergens.optional(),
+  defaultBudget: z.number().min(0).max(100000).optional(),
+  budget: z.number().min(0).max(100000).optional(),
 });
 
 const EvalTokenSchema = z.object({
   name: z.string().min(1).max(80).optional(),
   email: z.string().email().optional(),
+  city: z.string().min(2).max(60).optional(),
   address: z.string().min(2).max(240).optional(),
-  dietaryPreference: DietaryEnum.optional(),
-  allergens: z.array(AllergenEnum).optional(),
-  defaultBudget: z.number().min(50).max(50000).optional(),
+  dietaryPreference: FlexibleDietary.optional(),
+  diet: FlexibleDietary.optional(),
+  allergens: FlexibleAllergens.optional(),
+  defaultBudget: z.number().min(0).max(100000).optional(),
+  budget: z.number().min(0).max(100000).optional(),
 });
 
 function handleError(res: express.Response, err: unknown) {
@@ -115,6 +119,10 @@ app.get("/api/stats", (_req, res) => {
   res.json(getCuisineStats());
 });
 
+app.get("/api/intents", (_req, res) => {
+  res.json({ intents: getOfficialIntents() });
+});
+
 // =========================================================================
 // Authentication & Profile (M1)
 // =========================================================================
@@ -126,14 +134,16 @@ app.post("/api/auth/signup", (req, res) => {
       return res.status(409).json({ error: "An account with this email already exists." });
     }
     const { passwordHash, passwordSalt } = hashPassword(input.password);
+    const city = input.city?.trim() || "Bengaluru";
     const user = db.createUser({
       id: `usr_${crypto.randomBytes(8).toString("hex")}`,
       name: input.name.trim(),
       email: input.email.trim().toLowerCase(),
-      address: input.address?.trim() || "12 MG Road, Indiranagar, Bengaluru",
-      dietaryPreference: (input.dietaryPreference ?? "VEG") as DietaryPreference,
-      allergens: (input.allergens ?? []) as AllergenCode[],
-      defaultBudget: input.defaultBudget ?? 500,
+      city,
+      address: input.address?.trim() || `12 Central Road, ${city}`,
+      dietaryPreference: normalizeDietary(input.dietaryPreference ?? input.diet),
+      allergens: normalizeAllergenList(input.allergens),
+      defaultBudget: input.defaultBudget ?? input.budget ?? 500,
       createdAt: new Date().toISOString(),
       passwordHash,
       passwordSalt,
@@ -173,7 +183,28 @@ app.get("/api/auth/me", requireAuth, (req: AuthenticatedRequest, res) => {
 
 app.patch("/api/profile", requireAuth, (req: AuthenticatedRequest, res) => {
   try {
-    const updates = ProfileUpdateSchema.parse(req.body);
+    const raw = ProfileUpdateSchema.parse(req.body);
+    const updates: {
+      name?: string;
+      city?: string;
+      address?: string;
+      dietaryPreference?: DietaryPreference;
+      allergens?: ReturnType<typeof normalizeAllergenList>;
+      defaultBudget?: number;
+    } = {};
+    if (raw.name !== undefined) updates.name = raw.name.trim();
+    if (raw.city !== undefined) updates.city = raw.city.trim();
+    if (raw.address !== undefined) updates.address = raw.address.trim();
+    if (raw.dietaryPreference !== undefined || raw.diet !== undefined) {
+      updates.dietaryPreference = normalizeDietary(raw.dietaryPreference ?? raw.diet);
+    }
+    if (raw.allergens !== undefined) {
+      updates.allergens = normalizeAllergenList(raw.allergens);
+    }
+    if (raw.defaultBudget !== undefined || raw.budget !== undefined) {
+      updates.defaultBudget = raw.defaultBudget ?? raw.budget;
+    }
+
     const updated = db.updateUserProfile(req.user!.id, updates);
     if (!updated) {
       return res.status(404).json({ error: "User not found." });
@@ -193,14 +224,16 @@ app.post("/api/eval/token", (req, res) => {
   try {
     const input = EvalTokenSchema.parse(req.body ?? {});
     const id = `eval_${crypto.randomBytes(6).toString("hex")}`;
+    const city = input.city?.trim() || "Bengaluru";
     const user = db.createUser({
       id,
       name: input.name?.trim() || "Guest Diner",
       email: input.email?.trim().toLowerCase() || `${id}@guest.twiggy.local`,
-      address: input.address?.trim() || "42 Indiranagar 100ft Road, Bengaluru",
-      dietaryPreference: (input.dietaryPreference ?? "VEG") as DietaryPreference,
-      allergens: (input.allergens ?? []) as AllergenCode[],
-      defaultBudget: input.defaultBudget ?? 400,
+      city,
+      address: input.address?.trim() || `42 Central Road, ${city}`,
+      dietaryPreference: normalizeDietary(input.dietaryPreference ?? input.diet),
+      allergens: normalizeAllergenList(input.allergens),
+      defaultBudget: input.defaultBudget ?? input.budget ?? 400,
       createdAt: new Date().toISOString(),
       isEvalUser: true,
       passwordHash: "eval-no-login",
@@ -228,9 +261,10 @@ app.get("/api/restaurants", (req, res) => {
       {
         query: typeof q.query === "string" ? q.query : undefined,
         cuisine: typeof q.cuisine === "string" ? q.cuisine : undefined,
+        city: typeof q.city === "string" ? q.city : undefined,
         dietary:
-          typeof q.dietary === "string" && ["VEG", "NON_VEG", "JAIN"].includes(q.dietary)
-            ? (q.dietary as DietaryPreference)
+          typeof q.dietary === "string" && q.dietary.trim().length > 0 && q.dietary.toUpperCase() !== "ALL"
+            ? normalizeDietary(q.dietary)
             : undefined,
         maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
         minRating: q.minRating !== undefined && q.minRating !== "" ? Number(q.minRating) : undefined,
@@ -257,8 +291,8 @@ app.get("/api/restaurants/:id/menu", (req, res) => {
       {
         query: typeof q.query === "string" ? q.query : undefined,
         dietary:
-          typeof q.dietary === "string" && ["VEG", "NON_VEG", "JAIN"].includes(q.dietary)
-            ? (q.dietary as DietaryPreference)
+          typeof q.dietary === "string" && q.dietary.trim().length > 0 && q.dietary.toUpperCase() !== "ALL"
+            ? normalizeDietary(q.dietary)
             : undefined,
         maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
         minSpice: q.minSpice !== undefined && q.minSpice !== "" ? Number(q.minSpice) : undefined,
@@ -281,6 +315,7 @@ app.get("/api/dishes/search", requireAuth, (req: AuthenticatedRequest, res) => {
       {
         query: typeof q.query === "string" ? q.query : undefined,
         cuisine: typeof q.cuisine === "string" ? q.cuisine : undefined,
+        city: typeof q.city === "string" ? q.city : undefined,
         maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
         minSpice: q.minSpice !== undefined && q.minSpice !== "" ? Number(q.minSpice) : undefined,
         maxSpice: q.maxSpice !== undefined && q.maxSpice !== "" ? Number(q.maxSpice) : undefined,
@@ -379,12 +414,12 @@ app.get("/api/orders/:id", requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 app.get("/api/orders/:id/stream", (req, res) => {
-  // Support Bearer header or token query fallback? Keep auth strictly via Bearer header check
+  // Keep auth strictly via Bearer header check (never place JWT in query strings)
   const user = resolveUserFromRequest(req);
   if (!user) {
     return res.status(401).json({ error: "Unauthorized." });
   }
-  const orderId = String(req.params.id);
+  const orderId = String(req.params.id).trim().toUpperCase();
   let order;
   try {
     order = trackOrder(user, orderId);
@@ -395,23 +430,46 @@ app.get("/api/orders/:id/stream", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders?.();
 
-  res.write(`data: ${JSON.stringify({ order })}\n\n`);
+  let cleanedUp = false;
+  let unsubscribe = () => {};
+  let keepAlive: ReturnType<typeof setInterval> | null = null;
 
-  const unsubscribe = subscribeToOrder(orderId, (updated) => {
-    res.write(`data: ${JSON.stringify({ order: updated })}\n\n`);
-  });
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (keepAlive) {
+      clearInterval(keepAlive);
+      keepAlive = null;
+    }
+    unsubscribe();
+    if (!res.writableEnded) {
+      res.end();
+    }
+  };
 
-  const keepAlive = setInterval(() => {
-    res.write(": ping\n\n");
+  const sendOrderEvent = (payloadOrder: typeof order) => {
+    if (res.writableEnded || cleanedUp) return;
+    res.write(`data: ${JSON.stringify({ type: "order_status", order: payloadOrder })}\n\n`);
+    if (payloadOrder.status === "DELIVERED" || payloadOrder.status === "CANCELLED") {
+      setTimeout(cleanup, 150);
+    }
+  };
+
+  unsubscribe = subscribeToOrder(order.id, sendOrderEvent);
+
+  keepAlive = setInterval(() => {
+    if (!res.writableEnded && !cleanedUp) {
+      res.write(": ping\n\n");
+    }
   }, 15_000);
 
-  req.on("close", () => {
-    clearInterval(keepAlive);
-    unsubscribe();
-    res.end();
-  });
+  req.on("close", cleanup);
+  res.on("close", cleanup);
+
+  sendOrderEvent(order);
 });
 
 app.post("/api/orders/:id/cancel", requireAuth, (req: AuthenticatedRequest, res) => {
@@ -530,9 +588,24 @@ app.get("/api/eval/reports", (_req, res) => {
   res.json({ reports: db.getLatestEvalReports() });
 });
 
-app.post("/api/eval/run", async (_req, res) => {
+app.post("/api/eval/run", async (req, res) => {
   try {
-    const report = await runEndToEndEvaluationSuite(PORT);
+    const schema = z.object({
+      mode: z.enum(["deterministic", "llm"]).optional(),
+      intentLimit: z.number().int().min(1).max(40).optional(),
+    });
+    const input = schema.parse(req.body ?? {});
+    const mode = input.mode ?? "deterministic";
+    if (mode === "llm" && !process.env.GEMINI_API_KEY) {
+      return res.status(400).json({
+        error: "GEMINI_API_KEY is required to run the live LLM evaluation suite.",
+        code: "GEMINI_API_KEY_MISSING",
+      });
+    }
+    const report = await runEndToEndEvaluationSuite(PORT, {
+      mode,
+      intentLimit: input.intentLimit ?? 25,
+    });
     return res.json({ report });
   } catch (err) {
     return handleError(res, err);

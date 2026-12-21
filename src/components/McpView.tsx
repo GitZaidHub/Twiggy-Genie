@@ -9,9 +9,9 @@ interface McpViewProps {
 }
 
 const DEFAULT_ARGS: Record<string, string> = {
-  search_restaurants: JSON.stringify({ cuisine: "North Indian", maxEta: 30, openOnly: true }, null, 2),
-  get_menu: JSON.stringify({ restaurantId: "rest_001", safeOnly: true }, null, 2),
-  add_to_cart: JSON.stringify({ dishId: "dish_001_01", quantity: 1 }, null, 2),
+  search_restaurants: JSON.stringify({ city: "Bengaluru", cuisine: "South Indian", maxEta: 30, openOnly: true }, null, 2),
+  get_menu: JSON.stringify({ restaurantId: "R001", safeOnly: true }, null, 2),
+  add_to_cart: JSON.stringify({ dishId: "D0001", quantity: 1 }, null, 2),
   view_cart: "{}",
   preview_order: "{}",
   place_order: JSON.stringify({ confirmationId: "twg_conf_replace_me" }, null, 2),

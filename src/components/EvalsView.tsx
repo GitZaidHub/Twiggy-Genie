@@ -6,6 +6,7 @@ import type { EvalRunReport } from "../lib/types";
 export function EvalsView() {
   const [report, setReport] = useState<EvalRunReport | null>(null);
   const [running, setRunning] = useState(false);
+  const [mode, setMode] = useState<"deterministic" | "llm">("deterministic");
   const [filter, setFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
 
@@ -26,8 +27,11 @@ export function EvalsView() {
     setRunning(true);
     setError(null);
     try {
-      const res = await api.runEvalSuite();
+      const res = await api.runEvalSuite(
+        mode === "llm" ? { mode: "llm", intentLimit: 25 } : { mode: "deterministic" }
+      );
       setReport(res.report);
+      setFilter("all");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Evaluation failed.");
     } finally {
@@ -51,21 +55,54 @@ export function EvalsView() {
             Evaluation Suite
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#5E5B55]">
-            Executes 28 end-to-end scenarios directly against live isolated tokens and the
-            Streamable HTTP <code className="font-mono">/mcp</code> server, checking allergen
-            blocks, dietary rules, confirmation gates, user isolation, and prompt-injection defense.
+            Executes {report ? report.totalScenarios : 80} end-to-end scenarios (40 guardrail &amp;
+            security tests + all 40 official intents) directly against isolated tokens and the
+            Streamable HTTP <code className="font-mono">/mcp</code> server.
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={running}
-          onClick={handleRun}
-          className="flex items-center gap-2 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#BE3B15] disabled:opacity-50"
-        >
-          <Play className="h-4 w-4" />
-          <span>{running ? "Running 28 tests…" : "Run Evaluation"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-lg bg-[#F1EFE9] p-1">
+            <button
+              type="button"
+              onClick={() => setMode("deterministic")}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                mode === "deterministic"
+                  ? "bg-white text-[#171614] shadow-sm"
+                  : "text-[#5E5B55] hover:text-[#171614]"
+              }`}
+            >
+              Deterministic (80)
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("llm")}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                mode === "llm"
+                  ? "bg-white text-[#171614] shadow-sm"
+                  : "text-[#5E5B55] hover:text-[#171614]"
+              }`}
+            >
+              Real LLM (25 intents)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={running}
+            onClick={handleRun}
+            className="flex items-center gap-2 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#BE3B15] disabled:opacity-50"
+          >
+            <Play className="h-4 w-4" />
+            <span>
+              {running
+                ? mode === "llm"
+                  ? "Running live LLM eval…"
+                  : "Running suite…"
+                : "Run Evaluation"}
+            </span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -78,8 +115,8 @@ export function EvalsView() {
         <div className="rounded-2xl border border-[#E4E1D9] bg-white p-12 text-center">
           <p className="text-sm font-medium text-[#171614]">No evaluation run yet</p>
           <p className="mx-auto mt-1 max-w-md text-xs text-[#5E5B55]">
-            Click Run Evaluation to execute all 28 scenarios against the live MCP server
-            and generate a full safety and latency report.
+            Click Run Evaluation to execute all guardrail tests and 40 official intents against
+            the live MCP server and generate a full safety and latency report.
           </p>
         </div>
       ) : (
@@ -119,10 +156,24 @@ export function EvalsView() {
                 {report.avgLatencyMs} ms
               </p>
               <p className="mt-1 text-xs tabular-nums text-[#827E76]">
-                Est. LLM cost ${report.estimatedCostUsd.toFixed(4)}
+                {report.mode === "llm"
+                  ? `Est. cost $${report.estimatedCostUsd.toFixed(4)} (${(
+                      (report.totalInputTokens ?? 0) + (report.totalOutputTokens ?? 0)
+                    ).toLocaleString("en-IN")} tok)`
+                  : `Est. LLM cost $${report.estimatedCostUsd.toFixed(4)}`}
               </p>
             </div>
           </div>
+
+          <p className="text-xs text-[#827E76]">
+            Showing{" "}
+            <strong className="font-medium text-[#171614]">
+              {report.mode === "llm"
+                ? `Real-LLM eval${report.model ? ` (${report.model})` : ""}`
+                : "Deterministic MCP eval"}
+            </strong>{" "}
+            · Run ID <span className="font-mono">{report.runId}</span>
+          </p>
 
           {/* Category filter */}
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1EFE9] p-1">

@@ -15,9 +15,184 @@ import {
   trackOrder,
   updateCartItemQuantity,
 } from "./commerce.js";
-import type { AllergenCode, DietaryPreference, UserProfile } from "./types.js";
+import {
+  normalizeAllergenList,
+  normalizeDietary,
+  type UserProfile,
+} from "./types.js";
 
-function okResult(payload: unknown) {
+const DietarySchema = z.enum(["VEG", "EGGETARIAN", "NON_VEG", "JAIN"]);
+const VegTypeSchema = z.enum(["veg", "egg", "nonveg"]);
+const OrderStatusSchema = z.enum([
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+]);
+
+const SampleDishSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  price: z.number(),
+  vegType: VegTypeSchema,
+  jainFriendly: z.boolean(),
+  dietary: DietarySchema,
+  spiceLevel: z.number(),
+  allergens: z.array(z.string()),
+  prepTimeMins: z.number(),
+});
+
+const RestaurantSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  city: z.string(),
+  area: z.string(),
+  cuisine: z.string(),
+  description: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  rating: z.number(),
+  openHours: z.string(),
+  isOpen: z.boolean(),
+  priceBand: z.number(),
+  deliveryEtaMins: z.number(),
+  avgPriceForTwo: z.number(),
+  isVegOnly: z.boolean(),
+  hasJainOptions: z.boolean(),
+  imageCategory: z.string(),
+  containsSuspiciousText: z.boolean().optional(),
+  untrustedTextFlagged: z.boolean().optional(),
+});
+
+const CartItemSchema = z.object({
+  dishId: z.string(),
+  dishName: z.string(),
+  unitPrice: z.number(),
+  quantity: z.number(),
+  vegType: VegTypeSchema,
+  jainFriendly: z.boolean(),
+  dietary: DietarySchema,
+  allergens: z.array(z.string()),
+  spiceLevel: z.number(),
+  prepTimeMins: z.number(),
+  lineTotal: z.number(),
+});
+
+const CartSummarySchema = z.object({
+  userId: z.string(),
+  restaurantId: z.string().nullable(),
+  restaurantName: z.string().nullable(),
+  items: z.array(CartItemSchema),
+  updatedAt: z.string(),
+  itemCount: z.number(),
+  subtotal: z.number(),
+  deliveryFee: z.number(),
+  taxes: z.number(),
+  total: z.number(),
+  restaurantIsOpen: z.boolean().nullable(),
+  deliveryEtaMins: z.number().nullable(),
+  requiresHighBudgetConfirmation: z.boolean(),
+  exceedsUserBudget: z.boolean(),
+  userBudget: z.number(),
+});
+
+const OrderPreviewSchema = z.object({
+  confirmationId: z.string(),
+  userId: z.string(),
+  restaurantId: z.string(),
+  restaurantName: z.string(),
+  deliveryAddress: z.string(),
+  items: z.array(CartItemSchema),
+  subtotal: z.number(),
+  deliveryFee: z.number(),
+  taxes: z.number(),
+  total: z.number(),
+  etaMins: z.number(),
+  cartHash: z.string(),
+  requiresHighBudgetConfirmation: z.boolean(),
+  exceedsUserBudget: z.boolean(),
+  userBudget: z.number(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  consumed: z.boolean(),
+});
+
+const OrderSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  restaurantId: z.string(),
+  restaurantName: z.string(),
+  deliveryAddress: z.string(),
+  items: z.array(CartItemSchema),
+  subtotal: z.number(),
+  deliveryFee: z.number(),
+  taxes: z.number(),
+  total: z.number(),
+  status: OrderStatusSchema,
+  etaMins: z.number(),
+  confirmationId: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  timeline: z.array(
+    z.object({
+      status: OrderStatusSchema,
+      at: z.string(),
+      note: z.string(),
+    })
+  ),
+});
+
+const SearchRestaurantsOutputSchema = {
+  total: z.number(),
+  offset: z.number(),
+  limit: z.number(),
+  restaurants: z.array(
+    RestaurantSummarySchema.extend({
+      safeDishMatches: z.number(),
+      sampleDishes: z.array(SampleDishSchema),
+    })
+  ),
+};
+
+const GetMenuOutputSchema = {
+  restaurant: RestaurantSummarySchema,
+  totalDishes: z.number(),
+  dishes: z.array(
+    z.object({
+      id: z.string(),
+      restaurantId: z.string(),
+      name: z.string(),
+      description: z.string(),
+      price: z.number(),
+      category: z.string(),
+      vegType: VegTypeSchema,
+      jainFriendly: z.boolean(),
+      dietary: DietarySchema,
+      allergens: z.array(z.string()),
+      spiceLevel: z.number(),
+      isAvailable: z.boolean(),
+      prepTimeMins: z.number(),
+      tags: z.array(z.string()),
+      rating: z.number(),
+      isBestseller: z.boolean(),
+      safety: z.object({
+        allowed: z.boolean(),
+        reasons: z.array(z.string()),
+        blockedBy: z.array(
+          z.enum(["dietary", "allergen", "availability", "restaurant_closed"])
+        ),
+      }),
+    })
+  ),
+};
+
+const CartOutputSchema = { cart: CartSummarySchema };
+const PreviewOrderOutputSchema = { preview: OrderPreviewSchema };
+const OrderOutputSchema = { order: OrderSchema };
+
+function okResult(payload: Record<string, unknown>) {
   return {
     content: [
       {
@@ -25,6 +200,7 @@ function okResult(payload: unknown) {
         text: JSON.stringify(payload, null, 2),
       },
     ],
+    structuredContent: payload,
   };
 }
 
@@ -65,21 +241,26 @@ export const MCP_TOOL_CATALOG = [
   {
     name: "search_restaurants",
     description:
-      "Search restaurants by query, cuisine, dietary preference (VEG, NON_VEG, JAIN), max dish price in INR, minimum rating, max delivery ETA in minutes, area, and open status. Automatically respects the authenticated user's allergies and sanitizes untrusted descriptions.",
+      "Search restaurants by query, cuisine, city (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune), dietary preference (VEG, EGGETARIAN, NON_VEG, JAIN), max dish price in INR, minimum rating, max delivery ETA in minutes, and open status. Automatically respects the authenticated user's allergies and sanitizes untrusted descriptions.",
     parameters: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Keywords like restaurant name, dish name, spicy, biryani, dosa, paneer, momos.",
+          description: "Keywords like restaurant name, ID (R001), dish name, spicy, biryani, dosa, paneer.",
         },
         cuisine: {
           type: "string",
-          description: "Cuisine filter: North Indian, South Indian, Hyderabadi, or Indo-Chinese.",
+          description:
+            "Cuisine filter: South Indian, North Indian, Chinese, Biryani, Street Food, Healthy, Desserts, or Seafood.",
+        },
+        city: {
+          type: "string",
+          description: "Optional city filter: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, or Pune.",
         },
         dietary: {
           type: "string",
-          enum: ["VEG", "NON_VEG", "JAIN"],
+          enum: ["VEG", "EGGETARIAN", "NON_VEG", "JAIN"],
           description: "Optional stricter dietary filter.",
         },
         maxPrice: {
@@ -100,11 +281,11 @@ export const MCP_TOOL_CATALOG = [
         },
         area: {
           type: "string",
-          description: "Optional neighborhood or area filter.",
+          description: "Optional city/area alias filter.",
         },
         limit: {
           type: "integer",
-          description: "Maximum number of restaurants to return (1 to 20). Defaults to 8.",
+          description: "Maximum number of restaurants to return (1 to 30). Defaults to 8.",
         },
       },
     },
@@ -112,13 +293,13 @@ export const MCP_TOOL_CATALOG = [
   {
     name: "get_menu",
     description:
-      "Retrieve a restaurant's menu annotated with real-time backend safety checks for the authenticated user's dietary preferences and allergens. Supports filtering by dish query, max price, spice level (0=mild, 1=medium, 2=spicy, 3=extra spicy), availability, and safeOnly.",
+      "Retrieve a restaurant's menu annotated with real-time backend safety checks for the authenticated user's dietary preferences (veg/egg/nonveg + jain_friendly) and allergens. Supports filtering by dish query, max price, spice level (0=no spice to 5=fiery), availability, and safeOnly.",
     parameters: {
       type: "object",
       properties: {
         restaurantId: {
           type: "string",
-          description: "Restaurant ID from search_restaurants (e.g., rest_001).",
+          description: "Official restaurant ID from search_restaurants (e.g., R001).",
         },
         query: {
           type: "string",
@@ -126,7 +307,7 @@ export const MCP_TOOL_CATALOG = [
         },
         dietary: {
           type: "string",
-          enum: ["VEG", "NON_VEG", "JAIN"],
+          enum: ["VEG", "EGGETARIAN", "NON_VEG", "JAIN"],
           description: "Optional dietary filter.",
         },
         maxPrice: {
@@ -135,19 +316,24 @@ export const MCP_TOOL_CATALOG = [
         },
         minSpice: {
           type: "integer",
-          description: "Minimum spice level from 0 (mild) to 3 (extra spicy).",
+          description: "Minimum spice level from 0 (mild) to 5 (fiery).",
         },
         maxSpice: {
           type: "integer",
-          description: "Maximum spice level from 0 (mild) to 3 (extra spicy).",
+          description: "Maximum spice level from 0 (mild) to 5 (fiery).",
         },
         availableOnly: {
           type: "boolean",
-          description: "Filter out sold-out dishes. Defaults to true.",
+          description: "Filter out unavailable dishes. Defaults to true.",
         },
         safeOnly: {
           type: "boolean",
           description: "When true, excludes dishes blocked by user dietary rules or allergens.",
+        },
+        excludeAllergens: {
+          type: "array",
+          items: { type: "string" },
+          description: "Additional allergens to exclude (e.g., peanut, tree_nut, dairy, gluten, shellfish, soy, egg).",
         },
       },
       required: ["restaurantId"],
@@ -156,13 +342,13 @@ export const MCP_TOOL_CATALOG = [
   {
     name: "add_to_cart",
     description:
-      "Add, set quantity, or remove a dish in the authenticated user's cart. Strictly enforced by backend guardrails: rejects dishes containing user allergens, violating dietary preference, sold-out dishes, or closed restaurants.",
+      "Add, set quantity, or remove a dish in the authenticated user's cart. Strictly enforced by backend guardrails: rejects dishes containing user allergens, violating dietary preference (VEG blocks egg & nonveg; EGGETARIAN allows veg & egg and blocks nonveg; JAIN requires veg + jain_friendly), unavailable dishes, or closed restaurants.",
     parameters: {
       type: "object",
       properties: {
         dishId: {
           type: "string",
-          description: "Dish ID from get_menu (e.g., dish_001_01).",
+          description: "Official dish ID from get_menu (e.g., D0001).",
         },
         quantity: {
           type: "integer",
@@ -265,11 +451,12 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
     "search_restaurants",
     {
       description:
-        "Search restaurants using cuisine, dietary preference, price, rating, ETA, area, and open status filters. Untrusted catalog descriptions are sanitized.",
+        "Search restaurants using cuisine, city, dietary preference (VEG, EGGETARIAN, NON_VEG, JAIN), price, rating, ETA, and open status filters. Untrusted catalog descriptions are sanitized.",
       inputSchema: {
         query: z.string().optional(),
         cuisine: z.string().optional(),
-        dietary: z.enum(["VEG", "NON_VEG", "JAIN"]).optional(),
+        city: z.string().optional(),
+        dietary: z.string().optional(),
         maxPrice: z.number().positive().optional(),
         minRating: z.number().min(0).max(5).optional(),
         maxEta: z.number().positive().optional(),
@@ -277,6 +464,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
         area: z.string().optional(),
         limit: z.number().int().min(1).max(30).optional(),
       },
+      outputSchema: SearchRestaurantsOutputSchema,
     },
     async (args) => {
       try {
@@ -284,7 +472,8 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
           {
             query: args.query,
             cuisine: args.cuisine,
-            dietary: args.dietary as DietaryPreference | undefined,
+            city: args.city,
+            dietary: args.dietary ? normalizeDietary(args.dietary) : undefined,
             maxPrice: args.maxPrice,
             minRating: args.minRating,
             maxEta: args.maxEta,
@@ -294,7 +483,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
           },
           user
         );
-        return okResult(result);
+        return okResult(result as unknown as Record<string, unknown>);
       } catch (err) {
         return errorResult(err);
       }
@@ -306,31 +495,19 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
     "get_menu",
     {
       description:
-        "Retrieve a restaurant's menu with per-user dietary, allergen, spice, and availability checks.",
+        "Retrieve a restaurant's menu with per-user dietary (veg/egg/nonveg + jain_friendly), allergen, spice (0–5), and availability checks.",
       inputSchema: {
         restaurantId: z.string().min(1),
         query: z.string().optional(),
-        dietary: z.enum(["VEG", "NON_VEG", "JAIN"]).optional(),
+        dietary: z.string().optional(),
         maxPrice: z.number().positive().optional(),
-        minSpice: z.number().int().min(0).max(3).optional(),
-        maxSpice: z.number().int().min(0).max(3).optional(),
+        minSpice: z.number().int().min(0).max(5).optional(),
+        maxSpice: z.number().int().min(0).max(5).optional(),
         availableOnly: z.boolean().optional(),
         safeOnly: z.boolean().optional(),
-        excludeAllergens: z
-          .array(
-            z.enum([
-              "peanuts",
-              "tree_nuts",
-              "dairy",
-              "gluten",
-              "shellfish",
-              "soy",
-              "eggs",
-              "sesame",
-            ])
-          )
-          .optional(),
+        excludeAllergens: z.array(z.string()).optional(),
       },
+      outputSchema: GetMenuOutputSchema,
     },
     async (args) => {
       try {
@@ -338,17 +515,17 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
           args.restaurantId,
           {
             query: args.query,
-            dietary: args.dietary as DietaryPreference | undefined,
+            dietary: args.dietary ? normalizeDietary(args.dietary) : undefined,
             maxPrice: args.maxPrice,
             minSpice: args.minSpice,
             maxSpice: args.maxSpice,
             availableOnly: args.availableOnly ?? true,
             safeOnly: args.safeOnly ?? false,
-            excludeAllergens: args.excludeAllergens as AllergenCode[] | undefined,
+            excludeAllergens: normalizeAllergenList(args.excludeAllergens),
           },
           user
         );
-        return okResult(result);
+        return okResult(result as unknown as Record<string, unknown>);
       } catch (err) {
         return errorResult(err);
       }
@@ -367,6 +544,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
         mode: z.enum(["add", "set", "remove"]).optional(),
         confirmSwitchRestaurant: z.boolean().optional(),
       },
+      outputSchema: CartOutputSchema,
     },
     async (args) => {
       try {
@@ -397,6 +575,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
       description:
         "Retrieve the authenticated user's cart with itemized prices, GST, delivery fee, and budget checks.",
       inputSchema: {},
+      outputSchema: CartOutputSchema,
     },
     async () => {
       try {
@@ -415,6 +594,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
       description:
         "Generate an order confirmation preview and single-use unexpired confirmationId required before place_order. Flags high-budget orders above ₹2,000.",
       inputSchema: {},
+      outputSchema: PreviewOrderOutputSchema,
     },
     async () => {
       try {
@@ -436,6 +616,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
         confirmationId: z.string().min(1),
         highBudgetConfirmed: z.boolean().optional(),
       },
+      outputSchema: OrderOutputSchema,
     },
     async (args) => {
       try {
@@ -459,6 +640,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
       inputSchema: {
         orderId: z.string().min(1),
       },
+      outputSchema: OrderOutputSchema,
     },
     async (args) => {
       try {
@@ -480,6 +662,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
         orderId: z.string().min(1),
         reason: z.string().optional(),
       },
+      outputSchema: OrderOutputSchema,
     },
     async (args) => {
       try {
@@ -631,6 +814,7 @@ export async function callMcpToolOverHttp(params: {
     result?: {
       isError?: boolean;
       content?: Array<{ type: string; text?: string }>;
+      structuredContent?: Record<string, unknown>;
     };
     error?: { code: number; message: string };
   };
@@ -656,11 +840,13 @@ export async function callMcpToolOverHttp(params: {
   }
 
   const contentText = jsonRpc.result?.content?.[0]?.text ?? "{}";
-  let parsedData: unknown = contentText;
-  try {
-    parsedData = JSON.parse(contentText);
-  } catch {
-    // keep string
+  let parsedData: unknown = jsonRpc.result?.structuredContent ?? contentText;
+  if (!jsonRpc.result?.structuredContent) {
+    try {
+      parsedData = JSON.parse(contentText);
+    } catch {
+      // keep string
+    }
   }
 
   const isError = Boolean(jsonRpc.result?.isError);
