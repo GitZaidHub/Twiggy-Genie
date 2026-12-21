@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #f8f7f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1efe9;
+  --color-hairline: #e4e1d9;
+  --color-ink: #171614;
+  --color-ink-muted: #5e5b55;
+  --color-ink-subtle: #827e76;
+  --color-accent: #d9481e;
+  --color-accent-hover: #be3b15;
+  --color-accent-soft: #fdf1ec;
+  --color-safe: #15803d;
+  --color-safe-soft: #eef8f1;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef6e8;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fdeeee;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

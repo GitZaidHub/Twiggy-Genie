@@ -1,0 +1,575 @@
+import "dotenv/config";
+import crypto from "crypto";
+import express from "express";
+import fs from "fs";
+import path from "path";
+import { z } from "zod";
+import {
+  hashPassword,
+  issueToken,
+  requireAuth,
+  resolveUserFromRequest,
+  verifyPassword,
+  type AuthenticatedRequest,
+} from "./server/auth.js";
+import { runGenieAgentStream, type AgentHistoryTurn } from "./server/agent.js";
+import {
+  addToCart,
+  advanceOrderStage,
+  cancelOrder,
+  clearCart,
+  CommerceError,
+  getCartSummary,
+  getRestaurantMenu,
+  getUserOrders,
+  placeOrder,
+  previewOrder,
+  searchDishes,
+  searchRestaurants,
+  startOrderLifecycleSimulator,
+  subscribeToOrder,
+  trackOrder,
+  updateCartItemQuantity,
+} from "./server/commerce.js";
+import { getCuisineStats } from "./server/dataset.js";
+import { db } from "./server/db.js";
+import { runEndToEndEvaluationSuite } from "./server/eval.js";
+import { callMcpToolOverHttp, handleMcpRequest, MCP_TOOL_CATALOG } from "./server/mcp.js";
+import type { AllergenCode, DietaryPreference } from "./server/types.js";
+
+const PORT = Number(process.env.PORT ?? 3000);
+const app = express();
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "2mb" }));
+
+const AllergenEnum = z.enum([
+  "peanuts",
+  "tree_nuts",
+  "dairy",
+  "gluten",
+  "shellfish",
+  "soy",
+  "eggs",
+  "sesame",
+]);
+const DietaryEnum = z.enum(["VEG", "NON_VEG", "JAIN"]);
+
+const SignupSchema = z.object({
+  name: z.string().min(2).max(80),
+  email: z.string().email().max(120),
+  password: z.string().min(6).max(128),
+  address: z.string().min(4).max(240).optional(),
+  dietaryPreference: DietaryEnum.optional(),
+  allergens: z.array(AllergenEnum).optional(),
+  defaultBudget: z.number().min(50).max(50000).optional(),
+});
+
+const LoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const ProfileUpdateSchema = z.object({
+  name: z.string().min(2).max(80).optional(),
+  address: z.string().min(4).max(240).optional(),
+  dietaryPreference: DietaryEnum.optional(),
+  allergens: z.array(AllergenEnum).optional(),
+  defaultBudget: z.number().min(50).max(50000).optional(),
+});
+
+const EvalTokenSchema = z.object({
+  name: z.string().min(1).max(80).optional(),
+  email: z.string().email().optional(),
+  address: z.string().min(2).max(240).optional(),
+  dietaryPreference: DietaryEnum.optional(),
+  allergens: z.array(AllergenEnum).optional(),
+  defaultBudget: z.number().min(50).max(50000).optional(),
+});
+
+function handleError(res: express.Response, err: unknown) {
+  if (err instanceof z.ZodError) {
+    return res.status(400).json({
+      error: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+      code: "VALIDATION_ERROR",
+    });
+  }
+  if (err instanceof CommerceError) {
+    return res.status(err.statusCode).json({
+      error: err.message,
+      code: err.code,
+      details: err.details,
+    });
+  }
+  console.error("API error:", err);
+  return res.status(500).json({ error: "Internal server error." });
+}
+
+// =========================================================================
+// Health & Public Dataset Metadata
+// =========================================================================
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "twiggy-genie" });
+});
+
+app.get("/api/stats", (_req, res) => {
+  res.json(getCuisineStats());
+});
+
+// =========================================================================
+// Authentication & Profile (M1)
+// =========================================================================
+app.post("/api/auth/signup", (req, res) => {
+  try {
+    const input = SignupSchema.parse(req.body);
+    const existing = db.getStoredUserByEmail(input.email);
+    if (existing) {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+    const { passwordHash, passwordSalt } = hashPassword(input.password);
+    const user = db.createUser({
+      id: `usr_${crypto.randomBytes(8).toString("hex")}`,
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      address: input.address?.trim() || "12 MG Road, Indiranagar, Bengaluru",
+      dietaryPreference: (input.dietaryPreference ?? "VEG") as DietaryPreference,
+      allergens: (input.allergens ?? []) as AllergenCode[],
+      defaultBudget: input.defaultBudget ?? 500,
+      createdAt: new Date().toISOString(),
+      passwordHash,
+      passwordSalt,
+    });
+    const token = issueToken(user);
+    return res.status(201).json({ token, user });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/auth/login", (req, res) => {
+  try {
+    const input = LoginSchema.parse(req.body);
+    const stored = db.getStoredUserByEmail(input.email);
+    if (!stored || stored.isEvalUser) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+    const valid = verifyPassword(input.password, stored.passwordSalt, stored.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+    const user = db.getUserById(stored.id)!;
+    const token = issueToken(user);
+    return res.json({ token, user });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/auth/me", requireAuth, (req: AuthenticatedRequest, res) => {
+  return res.json({
+    user: req.user,
+    cart: getCartSummary(req.user!),
+  });
+});
+
+app.patch("/api/profile", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const updates = ProfileUpdateSchema.parse(req.body);
+    const updated = db.updateUserProfile(req.user!.id, updates);
+    if (!updated) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    return res.json({
+      user: updated,
+      cart: getCartSummary(updated),
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// Required Challenge Evaluation Token Endpoint:
+// Accepts a JSON profile, creates a fresh isolated user, returns a usable Bearer token.
+app.post("/api/eval/token", (req, res) => {
+  try {
+    const input = EvalTokenSchema.parse(req.body ?? {});
+    const id = `eval_${crypto.randomBytes(6).toString("hex")}`;
+    const user = db.createUser({
+      id,
+      name: input.name?.trim() || "Guest Diner",
+      email: input.email?.trim().toLowerCase() || `${id}@guest.twiggy.local`,
+      address: input.address?.trim() || "42 Indiranagar 100ft Road, Bengaluru",
+      dietaryPreference: (input.dietaryPreference ?? "VEG") as DietaryPreference,
+      allergens: (input.allergens ?? []) as AllergenCode[],
+      defaultBudget: input.defaultBudget ?? 400,
+      createdAt: new Date().toISOString(),
+      isEvalUser: true,
+      passwordHash: "eval-no-login",
+      passwordSalt: "eval-no-login",
+    });
+    const token = issueToken(user);
+    return res.status(201).json({
+      token,
+      bearerHeader: `Bearer ${token}`,
+      user,
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// =========================================================================
+// Twiggy Commerce API (M2)
+// =========================================================================
+app.get("/api/restaurants", (req, res) => {
+  try {
+    const user = resolveUserFromRequest(req);
+    const q = req.query;
+    const result = searchRestaurants(
+      {
+        query: typeof q.query === "string" ? q.query : undefined,
+        cuisine: typeof q.cuisine === "string" ? q.cuisine : undefined,
+        dietary:
+          typeof q.dietary === "string" && ["VEG", "NON_VEG", "JAIN"].includes(q.dietary)
+            ? (q.dietary as DietaryPreference)
+            : undefined,
+        maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
+        minRating: q.minRating !== undefined && q.minRating !== "" ? Number(q.minRating) : undefined,
+        maxEta: q.maxEta !== undefined && q.maxEta !== "" ? Number(q.maxEta) : undefined,
+        openOnly: q.openOnly === "true",
+        area: typeof q.area === "string" ? q.area : undefined,
+        limit: q.limit !== undefined ? Number(q.limit) : 24,
+        offset: q.offset !== undefined ? Number(q.offset) : 0,
+      },
+      user
+    );
+    return res.json(result);
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/restaurants/:id/menu", (req, res) => {
+  try {
+    const user = resolveUserFromRequest(req);
+    const q = req.query;
+    const result = getRestaurantMenu(
+      req.params.id,
+      {
+        query: typeof q.query === "string" ? q.query : undefined,
+        dietary:
+          typeof q.dietary === "string" && ["VEG", "NON_VEG", "JAIN"].includes(q.dietary)
+            ? (q.dietary as DietaryPreference)
+            : undefined,
+        maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
+        minSpice: q.minSpice !== undefined && q.minSpice !== "" ? Number(q.minSpice) : undefined,
+        maxSpice: q.maxSpice !== undefined && q.maxSpice !== "" ? Number(q.maxSpice) : undefined,
+        availableOnly: q.availableOnly === "true",
+        safeOnly: q.safeOnly === "true",
+      },
+      user
+    );
+    return res.json(result);
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/dishes/search", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const q = req.query;
+    const result = searchDishes(
+      {
+        query: typeof q.query === "string" ? q.query : undefined,
+        cuisine: typeof q.cuisine === "string" ? q.cuisine : undefined,
+        maxPrice: q.maxPrice !== undefined && q.maxPrice !== "" ? Number(q.maxPrice) : undefined,
+        minSpice: q.minSpice !== undefined && q.minSpice !== "" ? Number(q.minSpice) : undefined,
+        maxSpice: q.maxSpice !== undefined && q.maxSpice !== "" ? Number(q.maxSpice) : undefined,
+        maxEta: q.maxEta !== undefined && q.maxEta !== "" ? Number(q.maxEta) : undefined,
+        openOnly: q.openOnly !== "false",
+        safeOnly: q.safeOnly !== "false",
+        limit: q.limit !== undefined ? Number(q.limit) : 12,
+      },
+      req.user!
+    );
+    return res.json(result);
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/cart", requireAuth, (req: AuthenticatedRequest, res) => {
+  return res.json({ cart: getCartSummary(req.user!) });
+});
+
+app.post("/api/cart/items", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      dishId: z.string().min(1),
+      quantity: z.number().int().min(1).max(20).optional(),
+      confirmSwitchRestaurant: z.boolean().optional(),
+    });
+    const input = schema.parse(req.body);
+    const cart = addToCart(req.user!, input);
+    return res.json({ cart });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.patch("/api/cart/items/:dishId", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      quantity: z.number().int().min(0).max(20),
+    });
+    const input = schema.parse(req.body);
+    const cart = updateCartItemQuantity(req.user!, String(req.params.dishId), input.quantity);
+    return res.json({ cart });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.delete("/api/cart/items/:dishId", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const cart = updateCartItemQuantity(req.user!, String(req.params.dishId), 0);
+    return res.json({ cart });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.delete("/api/cart", requireAuth, (req: AuthenticatedRequest, res) => {
+  return res.json({ cart: clearCart(req.user!) });
+});
+
+app.post("/api/orders/preview", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const preview = previewOrder(req.user!);
+    return res.json({ preview });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/orders", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      confirmationId: z.string().min(1),
+      highBudgetConfirmed: z.boolean().optional(),
+    });
+    const input = schema.parse(req.body);
+    const order = placeOrder(req.user!, input);
+    return res.status(201).json({ order, cart: getCartSummary(req.user!) });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/orders", requireAuth, (req: AuthenticatedRequest, res) => {
+  return res.json({ orders: getUserOrders(req.user!) });
+});
+
+app.get("/api/orders/:id", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const order = trackOrder(req.user!, String(req.params.id));
+    return res.json({ order });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/orders/:id/stream", (req, res) => {
+  // Support Bearer header or token query fallback? Keep auth strictly via Bearer header check
+  const user = resolveUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+  const orderId = String(req.params.id);
+  let order;
+  try {
+    order = trackOrder(user, orderId);
+  } catch (err) {
+    return handleError(res, err);
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  res.write(`data: ${JSON.stringify({ order })}\n\n`);
+
+  const unsubscribe = subscribeToOrder(orderId, (updated) => {
+    res.write(`data: ${JSON.stringify({ order: updated })}\n\n`);
+  });
+
+  const keepAlive = setInterval(() => {
+    res.write(": ping\n\n");
+  }, 15_000);
+
+  req.on("close", () => {
+    clearInterval(keepAlive);
+    unsubscribe();
+    res.end();
+  });
+});
+
+app.post("/api/orders/:id/cancel", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const reason = typeof req.body?.reason === "string" ? req.body.reason : undefined;
+    const order = cancelOrder(req.user!, String(req.params.id), reason);
+    return res.json({ order });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/orders/:id/advance", requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const order = advanceOrderStage(req.user!, String(req.params.id));
+    return res.json({ order });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// =========================================================================
+// MCP Server Info, Tool Tester & Streamable HTTP Endpoint (/mcp) (M3)
+// =========================================================================
+app.all("/mcp", (req, res) => {
+  void handleMcpRequest(req, res);
+});
+
+app.get("/api/mcp/info", (req, res) => {
+  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`;
+  const proto = req.get("x-forwarded-proto") || req.protocol || "http";
+  const endpointUrl = `${proto}://${host}/mcp`;
+  res.json({
+    endpointUrl,
+    transport: "Streamable HTTP (stateless JSON-RPC 2.0)",
+    authMethod: "Authorization: Bearer <jwt>",
+    toolCount: MCP_TOOL_CATALOG.length,
+    tools: MCP_TOOL_CATALOG,
+  });
+});
+
+app.post("/api/mcp/test", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      toolName: z.string().min(1),
+      args: z.record(z.string(), z.unknown()).optional(),
+    });
+    const input = schema.parse(req.body);
+    const outcome = await callMcpToolOverHttp({
+      toolName: input.toolName,
+      args: (input.args ?? {}) as Record<string, unknown>,
+      authToken: req.authToken!,
+      port: PORT,
+    });
+    return res.json(outcome);
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// =========================================================================
+// Genie AI Agent SSE Stream (M4)
+// =========================================================================
+app.post("/api/genie/chat", requireAuth, async (req: AuthenticatedRequest, res) => {
+  const schema = z.object({
+    message: z.string().min(1).max(2000),
+    history: z
+      .array(
+        z.object({
+          role: z.enum(["user", "assistant"]),
+          text: z.string().max(4000),
+        })
+      )
+      .optional(),
+    activeConfirmationId: z.string().nullable().optional(),
+    highBudgetConfirmed: z.boolean().optional(),
+  });
+
+  let parsed;
+  try {
+    parsed = schema.parse(req.body);
+  } catch (err) {
+    return handleError(res, err);
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  const emit = (event: unknown) => {
+    if (!res.writableEnded) {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    }
+  };
+
+  await runGenieAgentStream({
+    user: req.user!,
+    authToken: req.authToken!,
+    message: parsed.message,
+    history: (parsed.history ?? []) as AgentHistoryTurn[],
+    activeConfirmationId: parsed.activeConfirmationId,
+    highBudgetConfirmed: parsed.highBudgetConfirmed,
+    emit,
+  });
+
+  if (!res.writableEnded) {
+    res.end();
+  }
+});
+
+// =========================================================================
+// Evaluation Suite Endpoints (M6)
+// =========================================================================
+app.get("/api/eval/reports", (_req, res) => {
+  res.json({ reports: db.getLatestEvalReports() });
+});
+
+app.post("/api/eval/run", async (_req, res) => {
+  try {
+    const report = await runEndToEndEvaluationSuite(PORT);
+    return res.json({ report });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// =========================================================================
+// Vite Dev Middleware / Production Static Hosting
+// =========================================================================
+async function startServer() {
+  startOrderLifecycleSimulator();
+
+  const isProd = process.env.NODE_ENV === "production";
+  const distDir = path.resolve(process.cwd(), "dist");
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api/") || req.path === "/mcp") return next();
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Twiggy Genie running on http://0.0.0.0:${PORT}`);
+    console.log(`MCP Streamable HTTP endpoint ready at http://0.0.0.0:${PORT}/mcp`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to boot Twiggy Genie:", err);
+  process.exit(1);
+});

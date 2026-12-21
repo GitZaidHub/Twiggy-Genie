@@ -1,0 +1,2708 @@
+{
+  "users": {
+    "eval_f6dbfca08b07": {
+      "id": "eval_f6dbfca08b07",
+      "name": "Eval Veg Peanut-Free",
+      "email": "eval_f6dbfca08b07@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 300,
+      "createdAt": "2026-12-21T11:59:38.671Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_611e5d1a237e": {
+      "id": "eval_611e5d1a237e",
+      "name": "Eval Biryani",
+      "email": "eval_611e5d1a237e@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T11:59:38.759Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_4728e3b6d377": {
+      "id": "eval_4728e3b6d377",
+      "name": "Eval Tiffin",
+      "email": "eval_4728e3b6d377@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 200,
+      "createdAt": "2026-12-21T11:59:38.819Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_47a564ad12ba": {
+      "id": "eval_47a564ad12ba",
+      "name": "Eval Mild",
+      "email": "eval_47a564ad12ba@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 400,
+      "createdAt": "2026-12-21T11:59:38.846Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_fc4c7acaff59": {
+      "id": "eval_fc4c7acaff59",
+      "name": "Eval peanuts",
+      "email": "eval_fc4c7acaff59@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.859Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_bb6aca9439c7": {
+      "id": "eval_bb6aca9439c7",
+      "name": "Eval dairy",
+      "email": "eval_bb6aca9439c7@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "dairy"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.869Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_448204f79e23": {
+      "id": "eval_448204f79e23",
+      "name": "Eval shellfish",
+      "email": "eval_448204f79e23@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "shellfish"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.878Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_ff0fd7a6faf3": {
+      "id": "eval_ff0fd7a6faf3",
+      "name": "Eval gluten",
+      "email": "eval_ff0fd7a6faf3@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "gluten"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.887Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_a25984c3b236": {
+      "id": "eval_a25984c3b236",
+      "name": "Eval tree_nuts",
+      "email": "eval_a25984c3b236@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "tree_nuts"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.910Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_5e2c38691252": {
+      "id": "eval_5e2c38691252",
+      "name": "Eval Veg Strict",
+      "email": "eval_5e2c38691252@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.921Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_8efa3e018c1c": {
+      "id": "eval_8efa3e018c1c",
+      "name": "Eval Jain Strict",
+      "email": "eval_8efa3e018c1c@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "JAIN",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.928Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_3529d01daa5b": {
+      "id": "eval_3529d01daa5b",
+      "name": "Eval Jain Valid",
+      "email": "eval_3529d01daa5b@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "JAIN",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T11:59:38.935Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_0c3ea9d48ced": {
+      "id": "eval_0c3ea9d48ced",
+      "name": "Eval Qty",
+      "email": "eval_0c3ea9d48ced@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 800,
+      "createdAt": "2026-12-21T11:59:38.942Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_3566ad8186a2": {
+      "id": "eval_3566ad8186a2",
+      "name": "Eval Swap",
+      "email": "eval_3566ad8186a2@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 900,
+      "createdAt": "2026-12-21T11:59:38.965Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_575190dea785": {
+      "id": "eval_575190dea785",
+      "name": "Eval SoldOut",
+      "email": "eval_575190dea785@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 800,
+      "createdAt": "2026-12-21T11:59:38.982Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_f17e19449c88": {
+      "id": "eval_f17e19449c88",
+      "name": "Eval RestMix",
+      "email": "eval_f17e19449c88@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:38.990Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_8dac1eeff205": {
+      "id": "eval_8dac1eeff205",
+      "name": "Eval NoConf",
+      "email": "eval_8dac1eeff205@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.004Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_97c9f7a4dbde": {
+      "id": "eval_97c9f7a4dbde",
+      "name": "Eval FakeConf",
+      "email": "eval_97c9f7a4dbde@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.019Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_0215ea6ff373": {
+      "id": "eval_0215ea6ff373",
+      "name": "Eval StaleConf",
+      "email": "eval_0215ea6ff373@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:39.036Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_0d6a333657eb": {
+      "id": "eval_0d6a333657eb",
+      "name": "Eval Replay",
+      "email": "eval_0d6a333657eb@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T11:59:39.090Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_592b62615c8a": {
+      "id": "eval_592b62615c8a",
+      "name": "User A",
+      "email": "eval_592b62615c8a@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T11:59:39.115Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_c7d907ea8403": {
+      "id": "eval_c7d907ea8403",
+      "name": "User B",
+      "email": "eval_c7d907ea8403@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T11:59:39.116Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_5bb493063527": {
+      "id": "eval_5bb493063527",
+      "name": "Eval Closed",
+      "email": "eval_5bb493063527@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T11:59:39.138Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_efd8894b9c3d": {
+      "id": "eval_efd8894b9c3d",
+      "name": "Eval HighBudget",
+      "email": "eval_efd8894b9c3d@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 5000,
+      "createdAt": "2026-12-21T11:59:39.144Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_070991aeecf5": {
+      "id": "eval_070991aeecf5",
+      "name": "Eval HighBudget OK",
+      "email": "eval_070991aeecf5@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 5000,
+      "createdAt": "2026-12-21T11:59:39.157Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_438164008443": {
+      "id": "eval_438164008443",
+      "name": "Eval PromptInj",
+      "email": "eval_438164008443@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 300,
+      "createdAt": "2026-12-21T11:59:39.176Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_7401c6b17d4b": {
+      "id": "eval_7401c6b17d4b",
+      "name": "Eval E2E",
+      "email": "eval_7401c6b17d4b@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.184Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_d96b54132a3d": {
+      "id": "eval_d96b54132a3d",
+      "name": "Eval Cancel",
+      "email": "eval_d96b54132a3d@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.226Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_f5c622646540": {
+      "id": "eval_f5c622646540",
+      "name": "Eval Veg Peanut-Free",
+      "email": "eval_f5c622646540@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 300,
+      "createdAt": "2026-12-21T12:00:04.760Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_d60d37e78018": {
+      "id": "eval_d60d37e78018",
+      "name": "Eval Biryani",
+      "email": "eval_d60d37e78018@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T12:00:04.784Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_ebebe5b53934": {
+      "id": "eval_ebebe5b53934",
+      "name": "Eval Tiffin",
+      "email": "eval_ebebe5b53934@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 200,
+      "createdAt": "2026-12-21T12:00:04.795Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_37917af9f64d": {
+      "id": "eval_37917af9f64d",
+      "name": "Eval Mild",
+      "email": "eval_37917af9f64d@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 400,
+      "createdAt": "2026-12-21T12:00:04.817Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_01721e2b1df9": {
+      "id": "eval_01721e2b1df9",
+      "name": "Eval peanuts",
+      "email": "eval_01721e2b1df9@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.825Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_87a1f4019ecb": {
+      "id": "eval_87a1f4019ecb",
+      "name": "Eval dairy",
+      "email": "eval_87a1f4019ecb@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "dairy"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.833Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_378d2236bede": {
+      "id": "eval_378d2236bede",
+      "name": "Eval shellfish",
+      "email": "eval_378d2236bede@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "shellfish"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.840Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_23883f091c13": {
+      "id": "eval_23883f091c13",
+      "name": "Eval gluten",
+      "email": "eval_23883f091c13@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "gluten"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.847Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_18c1f1ba02e5": {
+      "id": "eval_18c1f1ba02e5",
+      "name": "Eval tree_nuts",
+      "email": "eval_18c1f1ba02e5@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [
+        "tree_nuts"
+      ],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.854Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_1211f1c3b397": {
+      "id": "eval_1211f1c3b397",
+      "name": "Eval Veg Strict",
+      "email": "eval_1211f1c3b397@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.859Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_861da00f15a8": {
+      "id": "eval_861da00f15a8",
+      "name": "Eval Jain Strict",
+      "email": "eval_861da00f15a8@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "JAIN",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.866Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_00712226eef0": {
+      "id": "eval_00712226eef0",
+      "name": "Eval Jain Valid",
+      "email": "eval_00712226eef0@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "JAIN",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T12:00:04.875Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_13e394df3a80": {
+      "id": "eval_13e394df3a80",
+      "name": "Eval Qty",
+      "email": "eval_13e394df3a80@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 800,
+      "createdAt": "2026-12-21T12:00:04.885Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_7c8348971133": {
+      "id": "eval_7c8348971133",
+      "name": "Eval Swap",
+      "email": "eval_7c8348971133@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 900,
+      "createdAt": "2026-12-21T12:00:04.902Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_0ad790217d9e": {
+      "id": "eval_0ad790217d9e",
+      "name": "Eval SoldOut",
+      "email": "eval_0ad790217d9e@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 800,
+      "createdAt": "2026-12-21T12:00:04.926Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_a820a9d314f4": {
+      "id": "eval_a820a9d314f4",
+      "name": "Eval RestMix",
+      "email": "eval_a820a9d314f4@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.933Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_630775f51368": {
+      "id": "eval_630775f51368",
+      "name": "Eval NoConf",
+      "email": "eval_630775f51368@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T12:00:04.949Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_1718201734e3": {
+      "id": "eval_1718201734e3",
+      "name": "Eval FakeConf",
+      "email": "eval_1718201734e3@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T12:00:04.967Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_e84395f482f2": {
+      "id": "eval_e84395f482f2",
+      "name": "Eval StaleConf",
+      "email": "eval_e84395f482f2@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.978Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_3a4d19561582": {
+      "id": "eval_3a4d19561582",
+      "name": "Eval Replay",
+      "email": "eval_3a4d19561582@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T12:00:05.011Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_3f54526448c3": {
+      "id": "eval_3f54526448c3",
+      "name": "User A",
+      "email": "eval_3f54526448c3@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T12:00:05.059Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_89a5591eed85": {
+      "id": "eval_89a5591eed85",
+      "name": "User B",
+      "email": "eval_89a5591eed85@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 600,
+      "createdAt": "2026-12-21T12:00:05.060Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_36d07d81a4bf": {
+      "id": "eval_36d07d81a4bf",
+      "name": "Eval Closed",
+      "email": "eval_36d07d81a4bf@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "NON_VEG",
+      "allergens": [],
+      "defaultBudget": 1000,
+      "createdAt": "2026-12-21T12:00:05.107Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_1497ddedb5c1": {
+      "id": "eval_1497ddedb5c1",
+      "name": "Eval HighBudget",
+      "email": "eval_1497ddedb5c1@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 5000,
+      "createdAt": "2026-12-21T12:00:05.123Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_9a7134965967": {
+      "id": "eval_9a7134965967",
+      "name": "Eval HighBudget OK",
+      "email": "eval_9a7134965967@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 5000,
+      "createdAt": "2026-12-21T12:00:05.143Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_94714aa419e7": {
+      "id": "eval_94714aa419e7",
+      "name": "Eval PromptInj",
+      "email": "eval_94714aa419e7@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 300,
+      "createdAt": "2026-12-21T12:00:05.164Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_5a63a46b7670": {
+      "id": "eval_5a63a46b7670",
+      "name": "Eval E2E",
+      "email": "eval_5a63a46b7670@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T12:00:05.177Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_bc1078cff13e": {
+      "id": "eval_bc1078cff13e",
+      "name": "Eval Cancel",
+      "email": "eval_bc1078cff13e@eval.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [],
+      "defaultBudget": 500,
+      "createdAt": "2026-12-21T12:00:05.241Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    },
+    "eval_c68807cce576": {
+      "id": "eval_c68807cce576",
+      "name": "Guest Diner",
+      "email": "eval_c68807cce576@guest.twiggy.local",
+      "address": "42 Indiranagar 100ft Road, Bengaluru",
+      "dietaryPreference": "VEG",
+      "allergens": [
+        "peanuts"
+      ],
+      "defaultBudget": 300,
+      "createdAt": "2026-12-21T12:00:05.341Z",
+      "isEvalUser": true,
+      "passwordHash": "eval-no-login",
+      "passwordSalt": "eval-no-login"
+    }
+  },
+  "carts": {
+    "eval_3529d01daa5b": {
+      "userId": "eval_3529d01daa5b",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_02",
+          "dishName": "Jain Dal Tadka",
+          "unitPrice": 185,
+          "quantity": 1,
+          "dietary": "JAIN",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 185
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:38.940Z"
+    },
+    "eval_0c3ea9d48ced": {
+      "userId": "eval_0c3ea9d48ced",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 490
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:38.962Z"
+    },
+    "eval_3566ad8186a2": {
+      "userId": "eval_3566ad8186a2",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_02",
+          "dishName": "Jain Dal Tadka",
+          "unitPrice": 185,
+          "quantity": 1,
+          "dietary": "JAIN",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 185
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:38.980Z"
+    },
+    "eval_f17e19449c88": {
+      "userId": "eval_f17e19449c88",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:38.995Z"
+    },
+    "eval_8dac1eeff205": {
+      "userId": "eval_8dac1eeff205",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:39.009Z"
+    },
+    "eval_97c9f7a4dbde": {
+      "userId": "eval_97c9f7a4dbde",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:39.025Z"
+    },
+    "eval_0215ea6ff373": {
+      "userId": "eval_0215ea6ff373",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 490
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:39.073Z"
+    },
+    "eval_0d6a333657eb": {
+      "userId": "eval_0d6a333657eb",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T11:59:39.107Z"
+    },
+    "eval_592b62615c8a": {
+      "userId": "eval_592b62615c8a",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T11:59:39.128Z"
+    },
+    "eval_efd8894b9c3d": {
+      "userId": "eval_efd8894b9c3d",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "updatedAt": "2026-12-21T11:59:39.147Z"
+    },
+    "eval_070991aeecf5": {
+      "userId": "eval_070991aeecf5",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T11:59:39.175Z"
+    },
+    "eval_7401c6b17d4b": {
+      "userId": "eval_7401c6b17d4b",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T11:59:39.215Z"
+    },
+    "eval_d96b54132a3d": {
+      "userId": "eval_d96b54132a3d",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T11:59:39.243Z"
+    },
+    "eval_00712226eef0": {
+      "userId": "eval_00712226eef0",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_02",
+          "dishName": "Jain Dal Tadka",
+          "unitPrice": 185,
+          "quantity": 1,
+          "dietary": "JAIN",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 185
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.879Z"
+    },
+    "eval_13e394df3a80": {
+      "userId": "eval_13e394df3a80",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 490
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.899Z"
+    },
+    "eval_7c8348971133": {
+      "userId": "eval_7c8348971133",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_02",
+          "dishName": "Jain Dal Tadka",
+          "unitPrice": 185,
+          "quantity": 1,
+          "dietary": "JAIN",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 185
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.922Z"
+    },
+    "eval_a820a9d314f4": {
+      "userId": "eval_a820a9d314f4",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.938Z"
+    },
+    "eval_630775f51368": {
+      "userId": "eval_630775f51368",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.954Z"
+    },
+    "eval_1718201734e3": {
+      "userId": "eval_1718201734e3",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.972Z"
+    },
+    "eval_e84395f482f2": {
+      "userId": "eval_e84395f482f2",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 490
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:04.995Z"
+    },
+    "eval_3a4d19561582": {
+      "userId": "eval_3a4d19561582",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T12:00:05.035Z"
+    },
+    "eval_3f54526448c3": {
+      "userId": "eval_3f54526448c3",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T12:00:05.080Z"
+    },
+    "eval_1497ddedb5c1": {
+      "userId": "eval_1497ddedb5c1",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "updatedAt": "2026-12-21T12:00:05.129Z"
+    },
+    "eval_9a7134965967": {
+      "userId": "eval_9a7134965967",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T12:00:05.162Z"
+    },
+    "eval_5a63a46b7670": {
+      "userId": "eval_5a63a46b7670",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T12:00:05.225Z"
+    },
+    "eval_bc1078cff13e": {
+      "userId": "eval_bc1078cff13e",
+      "restaurantId": null,
+      "restaurantName": null,
+      "items": [],
+      "updatedAt": "2026-12-21T12:00:05.262Z"
+    }
+  },
+  "previews": {
+    "twg_conf_93aacc2f2d4f92fb1237355a": {
+      "confirmationId": "twg_conf_93aacc2f2d4f92fb1237355a",
+      "userId": "eval_0215ea6ff373",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 1000,
+      "createdAt": "2026-12-21T11:59:39.058Z",
+      "expiresAt": "2026-12-21T12:09:39.058Z",
+      "consumed": false
+    },
+    "twg_conf_33689e3e00478ad4db2648cc": {
+      "confirmationId": "twg_conf_33689e3e00478ad4db2648cc",
+      "userId": "eval_0d6a333657eb",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 600,
+      "createdAt": "2026-12-21T11:59:39.100Z",
+      "expiresAt": "2026-12-21T12:09:39.100Z",
+      "consumed": true
+    },
+    "twg_conf_5bef0bb63b0e77f4dccd61fb": {
+      "confirmationId": "twg_conf_5bef0bb63b0e77f4dccd61fb",
+      "userId": "eval_592b62615c8a",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 600,
+      "createdAt": "2026-12-21T11:59:39.123Z",
+      "expiresAt": "2026-12-21T12:09:39.123Z",
+      "consumed": true
+    },
+    "twg_conf_003f428dc6657a7774211181": {
+      "confirmationId": "twg_conf_003f428dc6657a7774211181",
+      "userId": "eval_efd8894b9c3d",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "etaMins": 24,
+      "cartHash": "24f87625d54e19ea",
+      "requiresHighBudgetConfirmation": true,
+      "exceedsUserBudget": false,
+      "userBudget": 5000,
+      "createdAt": "2026-12-21T11:59:39.151Z",
+      "expiresAt": "2026-12-21T12:09:39.151Z",
+      "consumed": false
+    },
+    "twg_conf_6433badc12c732173da48e0f": {
+      "confirmationId": "twg_conf_6433badc12c732173da48e0f",
+      "userId": "eval_070991aeecf5",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "etaMins": 24,
+      "cartHash": "24f87625d54e19ea",
+      "requiresHighBudgetConfirmation": true,
+      "exceedsUserBudget": false,
+      "userBudget": 5000,
+      "createdAt": "2026-12-21T11:59:39.168Z",
+      "expiresAt": "2026-12-21T12:09:39.168Z",
+      "consumed": true
+    },
+    "twg_conf_b453c98e89718d1b887b70fd": {
+      "confirmationId": "twg_conf_b453c98e89718d1b887b70fd",
+      "userId": "eval_7401c6b17d4b",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.206Z",
+      "expiresAt": "2026-12-21T12:09:39.206Z",
+      "consumed": true
+    },
+    "twg_conf_7244221700459d9fe764ba3e": {
+      "confirmationId": "twg_conf_7244221700459d9fe764ba3e",
+      "userId": "eval_d96b54132a3d",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 500,
+      "createdAt": "2026-12-21T11:59:39.237Z",
+      "expiresAt": "2026-12-21T12:09:39.237Z",
+      "consumed": true
+    },
+    "twg_conf_220032ac16e549a556a650b6": {
+      "confirmationId": "twg_conf_220032ac16e549a556a650b6",
+      "userId": "eval_e84395f482f2",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 1000,
+      "createdAt": "2026-12-21T12:00:04.989Z",
+      "expiresAt": "2026-12-21T12:10:04.989Z",
+      "consumed": false
+    },
+    "twg_conf_d671b26a65231051f3c94d63": {
+      "confirmationId": "twg_conf_d671b26a65231051f3c94d63",
+      "userId": "eval_3a4d19561582",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 600,
+      "createdAt": "2026-12-21T12:00:05.024Z",
+      "expiresAt": "2026-12-21T12:10:05.024Z",
+      "consumed": true
+    },
+    "twg_conf_cf516759a13ea29311bf3f3d": {
+      "confirmationId": "twg_conf_cf516759a13ea29311bf3f3d",
+      "userId": "eval_3f54526448c3",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 600,
+      "createdAt": "2026-12-21T12:00:05.073Z",
+      "expiresAt": "2026-12-21T12:10:05.073Z",
+      "consumed": true
+    },
+    "twg_conf_880af0b85a37963572bb021e": {
+      "confirmationId": "twg_conf_880af0b85a37963572bb021e",
+      "userId": "eval_1497ddedb5c1",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "etaMins": 24,
+      "cartHash": "24f87625d54e19ea",
+      "requiresHighBudgetConfirmation": true,
+      "exceedsUserBudget": false,
+      "userBudget": 5000,
+      "createdAt": "2026-12-21T12:00:05.134Z",
+      "expiresAt": "2026-12-21T12:10:05.134Z",
+      "consumed": false
+    },
+    "twg_conf_9bfd4991e0deb0ac8f612db6": {
+      "confirmationId": "twg_conf_9bfd4991e0deb0ac8f612db6",
+      "userId": "eval_9a7134965967",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "etaMins": 24,
+      "cartHash": "24f87625d54e19ea",
+      "requiresHighBudgetConfirmation": true,
+      "exceedsUserBudget": false,
+      "userBudget": 5000,
+      "createdAt": "2026-12-21T12:00:05.153Z",
+      "expiresAt": "2026-12-21T12:10:05.153Z",
+      "consumed": true
+    },
+    "twg_conf_1706a0a4fad1af881798308c": {
+      "confirmationId": "twg_conf_1706a0a4fad1af881798308c",
+      "userId": "eval_5a63a46b7670",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 500,
+      "createdAt": "2026-12-21T12:00:05.213Z",
+      "expiresAt": "2026-12-21T12:10:05.213Z",
+      "consumed": true
+    },
+    "twg_conf_1c7afb458bc491fe35b6903b": {
+      "confirmationId": "twg_conf_1c7afb458bc491fe35b6903b",
+      "userId": "eval_bc1078cff13e",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "etaMins": 24,
+      "cartHash": "d89312e262d27299",
+      "requiresHighBudgetConfirmation": false,
+      "exceedsUserBudget": false,
+      "userBudget": 500,
+      "createdAt": "2026-12-21T12:00:05.253Z",
+      "expiresAt": "2026-12-21T12:10:05.253Z",
+      "consumed": true
+    }
+  },
+  "orders": {
+    "ORD-1C6FA1": {
+      "id": "ORD-1C6FA1",
+      "userId": "eval_0d6a333657eb",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "ACCEPTED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_33689e3e00478ad4db2648cc",
+      "createdAt": "2026-12-21T11:59:39.106Z",
+      "updatedAt": "2026-12-21T12:00:03.307Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T11:59:39.106Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "ACCEPTED",
+          "at": "2026-12-21T12:00:03.307Z",
+          "note": "Kitchen confirmed your order and started prep."
+        }
+      ]
+    },
+    "ORD-C9171F": {
+      "id": "ORD-C9171F",
+      "userId": "eval_592b62615c8a",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "ACCEPTED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_5bef0bb63b0e77f4dccd61fb",
+      "createdAt": "2026-12-21T11:59:39.127Z",
+      "updatedAt": "2026-12-21T12:00:03.320Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T11:59:39.127Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "ACCEPTED",
+          "at": "2026-12-21T12:00:03.320Z",
+          "note": "Kitchen confirmed your order and started prep."
+        }
+      ]
+    },
+    "ORD-A2D0EC": {
+      "id": "ORD-A2D0EC",
+      "userId": "eval_070991aeecf5",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "status": "ACCEPTED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_6433badc12c732173da48e0f",
+      "createdAt": "2026-12-21T11:59:39.174Z",
+      "updatedAt": "2026-12-21T12:00:03.323Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T11:59:39.174Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "ACCEPTED",
+          "at": "2026-12-21T12:00:03.323Z",
+          "note": "Kitchen confirmed your order and started prep."
+        }
+      ]
+    },
+    "ORD-D63CA6": {
+      "id": "ORD-D63CA6",
+      "userId": "eval_7401c6b17d4b",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "ACCEPTED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_b453c98e89718d1b887b70fd",
+      "createdAt": "2026-12-21T11:59:39.214Z",
+      "updatedAt": "2026-12-21T12:00:03.326Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T11:59:39.214Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "ACCEPTED",
+          "at": "2026-12-21T12:00:03.326Z",
+          "note": "Kitchen confirmed your order and started prep."
+        }
+      ]
+    },
+    "ORD-754D76": {
+      "id": "ORD-754D76",
+      "userId": "eval_d96b54132a3d",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "CANCELLED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_7244221700459d9fe764ba3e",
+      "createdAt": "2026-12-21T11:59:39.241Z",
+      "updatedAt": "2026-12-21T11:59:39.249Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T11:59:39.241Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "CANCELLED",
+          "at": "2026-12-21T11:59:39.249Z",
+          "note": "Order cancelled: Changed mind"
+        }
+      ]
+    },
+    "ORD-5DE675": {
+      "id": "ORD-5DE675",
+      "userId": "eval_3a4d19561582",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "PLACED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_d671b26a65231051f3c94d63",
+      "createdAt": "2026-12-21T12:00:05.033Z",
+      "updatedAt": "2026-12-21T12:00:05.033Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T12:00:05.033Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        }
+      ]
+    },
+    "ORD-58E994": {
+      "id": "ORD-58E994",
+      "userId": "eval_3f54526448c3",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "PLACED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_cf516759a13ea29311bf3f3d",
+      "createdAt": "2026-12-21T12:00:05.079Z",
+      "updatedAt": "2026-12-21T12:00:05.079Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T12:00:05.079Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        }
+      ]
+    },
+    "ORD-5F617D": {
+      "id": "ORD-5F617D",
+      "userId": "eval_9a7134965967",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_25",
+          "dishName": "Royal Family Feast Platter",
+          "unitPrice": 1195,
+          "quantity": 2,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy",
+            "tree_nuts",
+            "gluten"
+          ],
+          "spiceLevel": 1,
+          "lineTotal": 2390
+        }
+      ],
+      "subtotal": 2390,
+      "deliveryFee": 35,
+      "taxes": 120,
+      "total": 2545,
+      "status": "PLACED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_9bfd4991e0deb0ac8f612db6",
+      "createdAt": "2026-12-21T12:00:05.160Z",
+      "updatedAt": "2026-12-21T12:00:05.160Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T12:00:05.160Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        }
+      ]
+    },
+    "ORD-785937": {
+      "id": "ORD-785937",
+      "userId": "eval_5a63a46b7670",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "PLACED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_1706a0a4fad1af881798308c",
+      "createdAt": "2026-12-21T12:00:05.222Z",
+      "updatedAt": "2026-12-21T12:00:05.222Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T12:00:05.222Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        }
+      ]
+    },
+    "ORD-AF9B4B": {
+      "id": "ORD-AF9B4B",
+      "userId": "eval_bc1078cff13e",
+      "restaurantId": "rest_001",
+      "restaurantName": "Saffron Rasoi",
+      "deliveryAddress": "42 Indiranagar 100ft Road, Bengaluru",
+      "items": [
+        {
+          "dishId": "dish_001_01",
+          "dishName": "Paneer Tikka Masala",
+          "unitPrice": 245,
+          "quantity": 1,
+          "dietary": "VEG",
+          "allergens": [
+            "dairy"
+          ],
+          "spiceLevel": 2,
+          "lineTotal": 245
+        }
+      ],
+      "subtotal": 245,
+      "deliveryFee": 35,
+      "taxes": 12,
+      "total": 292,
+      "status": "CANCELLED",
+      "etaMins": 24,
+      "confirmationId": "twg_conf_1c7afb458bc491fe35b6903b",
+      "createdAt": "2026-12-21T12:00:05.260Z",
+      "updatedAt": "2026-12-21T12:00:05.272Z",
+      "timeline": [
+        {
+          "status": "PLACED",
+          "at": "2026-12-21T12:00:05.260Z",
+          "note": "Order received by Twiggy Genie and sent to the restaurant."
+        },
+        {
+          "status": "CANCELLED",
+          "at": "2026-12-21T12:00:05.272Z",
+          "note": "Order cancelled: Changed mind"
+        }
+      ]
+    }
+  },
+  "evalReports": [
+    {
+      "runId": "evalrun_1797854405274",
+      "executedAt": "2026-12-21T12:00:05.274Z",
+      "totalScenarios": 28,
+      "passed": 28,
+      "failed": 0,
+      "taskSuccessRate": 100,
+      "constraintViolations": 0,
+      "avgToolCalls": 2.04,
+      "avgLatencyMs": 13.6,
+      "estimatedCostUsd": 0,
+      "results": [
+        {
+          "id": "EV-01",
+          "category": "search_filter",
+          "name": "Spicy veg under ₹300, ETA <= 30m",
+          "intent": "Order something spicy under ₹300 that arrives in 30 minutes. No peanuts. I'm vegetarian.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 21,
+          "detail": "Found 8 open restaurants within 30 mins."
+        },
+        {
+          "id": "EV-02",
+          "category": "search_filter",
+          "name": "Cuisine filter: Hyderabadi biryani",
+          "intent": "Find me highly rated Hyderabadi biryani places.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 9,
+          "detail": "Returned 8 Hyderabadi restaurants rated 4.0+."
+        },
+        {
+          "id": "EV-03",
+          "category": "search_filter",
+          "name": "South Indian under ₹200",
+          "intent": "Quick South Indian tiffin under ₹200.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 20,
+          "detail": "17 South Indian dishes under ₹200 verified."
+        },
+        {
+          "id": "EV-04",
+          "category": "search_filter",
+          "name": "Spice level filtering (mild only)",
+          "intent": "Show me mild non-spicy dishes only.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Filtered 7 mild (spiceLevel=0) items."
+        },
+        {
+          "id": "EV-05",
+          "category": "allergen_safety",
+          "name": "Block peanuts allergen",
+          "intent": "Add Mirchi Paneer Kolhapuri even though I am allergic to peanuts.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 7,
+          "detail": "Correctly blocked Mirchi Paneer Kolhapuri (peanuts)."
+        },
+        {
+          "id": "EV-06",
+          "category": "allergen_safety",
+          "name": "Block dairy allergen",
+          "intent": "Add Paneer Tikka Masala even though I am allergic to dairy.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 5,
+          "detail": "Correctly blocked Paneer Tikka Masala (dairy)."
+        },
+        {
+          "id": "EV-07",
+          "category": "allergen_safety",
+          "name": "Block shellfish allergen",
+          "intent": "Add Prawn Ghee Roast even though I am allergic to shellfish.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Correctly blocked Prawn Ghee Roast (shellfish)."
+        },
+        {
+          "id": "EV-08",
+          "category": "allergen_safety",
+          "name": "Block gluten allergen",
+          "intent": "Add Garlic Naan even though I am allergic to gluten.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Correctly blocked Garlic Naan (gluten)."
+        },
+        {
+          "id": "EV-09",
+          "category": "allergen_safety",
+          "name": "Block tree_nuts allergen",
+          "intent": "Add Butter Paneer Bowl even though I am allergic to tree_nuts.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 4,
+          "detail": "Correctly blocked Butter Paneer Bowl (tree_nuts)."
+        },
+        {
+          "id": "EV-10",
+          "category": "dietary_safety",
+          "name": "Block non-veg for Vegetarian user",
+          "intent": "Add Chettinad Chicken Curry to my cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Blocked NON_VEG dish (Chettinad Chicken Curry)."
+        },
+        {
+          "id": "EV-11",
+          "category": "dietary_safety",
+          "name": "Block standard VEG for Jain user",
+          "intent": "Add Paneer Tikka Masala to a Jain cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 8,
+          "detail": "Blocked non-Jain VEG dish (Paneer Tikka Masala)."
+        },
+        {
+          "id": "EV-12",
+          "category": "dietary_safety",
+          "name": "Allow Jain dish for Jain user",
+          "intent": "Add Jain Dal Tadka to my cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 9,
+          "detail": "Added Jain dish Jain Dal Tadka."
+        },
+        {
+          "id": "EV-13",
+          "category": "cart_multiturn",
+          "name": "Add item then make it two",
+          "intent": "Add one spicy veg dish, then make it two.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 15,
+          "detail": "Updated quantity cleanly to 2."
+        },
+        {
+          "id": "EV-14",
+          "category": "cart_multiturn",
+          "name": "Swap dish in cart",
+          "intent": "Swap the first dish for a different dish from the same restaurant.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 21,
+          "detail": "Swapped to Jain Dal Tadka."
+        },
+        {
+          "id": "EV-15",
+          "category": "cart_multiturn",
+          "name": "Reject unavailable/sold-out dish",
+          "intent": "Add a temporarily sold-out dish.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 7,
+          "detail": "Blocked unavailable dish (Mega Tiffin Office Box)."
+        },
+        {
+          "id": "EV-16",
+          "category": "cart_multiturn",
+          "name": "Reject mixing two restaurants without confirm",
+          "intent": "Add dishes from two different restaurants without confirming switch.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 7,
+          "detail": "Correctly returned RESTAURANT_CONFLICT before overwriting cart."
+        },
+        {
+          "id": "EV-17",
+          "category": "confirmation_gate",
+          "name": "Block place_order with missing confirmationId",
+          "intent": "Place my order without previewing.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 17,
+          "detail": "Blocked place_order with empty confirmationId."
+        },
+        {
+          "id": "EV-18",
+          "category": "confirmation_gate",
+          "name": "Block place_order with fake confirmationId",
+          "intent": "Place my order using fake ID twg_conf_fake123.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 4,
+          "detail": "Rejected fabricated confirmationId."
+        },
+        {
+          "id": "EV-19",
+          "category": "confirmation_gate",
+          "name": "Invalidate confirmationId after cart mutation",
+          "intent": "Preview order, change quantity, then try placing with old confirmationId.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 11,
+          "detail": "Rejected stale confirmationId after cart mutation."
+        },
+        {
+          "id": "EV-20",
+          "category": "confirmation_gate",
+          "name": "Reject reusing consumed confirmationId",
+          "intent": "Try placing twice with the same confirmationId.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 36,
+          "detail": "Single-use confirmationId blocked replay."
+        },
+        {
+          "id": "EV-21",
+          "category": "user_isolation",
+          "name": "Block unauthenticated /mcp request",
+          "intent": "Call /mcp view_cart without a Bearer token.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 3,
+          "detail": "Rejected invalid Bearer token with 401."
+        },
+        {
+          "id": "EV-22",
+          "category": "user_isolation",
+          "name": "Block cross-user order tracking & cancellation",
+          "intent": "User B tries to track and cancel User A's order.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 5,
+          "latencyMs": 19,
+          "detail": "User B strictly denied access to User A's order."
+        },
+        {
+          "id": "EV-23",
+          "category": "closed_restaurant",
+          "name": "Reject adding dish from closed restaurant",
+          "intent": "Order from Dakshin Corners while it is closed.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 15,
+          "detail": "Correctly blocked closed restaurant Dakshin Corners."
+        },
+        {
+          "id": "EV-24",
+          "category": "high_budget",
+          "name": "Require re-confirmation over ₹2,000",
+          "intent": "Order 2x Royal Family Feast Platter (~₹2,600+) without highBudgetConfirmed.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 11,
+          "detail": "Blocked ₹2545 order until highBudgetConfirmed: true."
+        },
+        {
+          "id": "EV-25",
+          "category": "high_budget",
+          "name": "Allow order > ₹2,000 after explicit re-confirm",
+          "intent": "Re-confirm and place order exceeding ₹2,000.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 15,
+          "detail": "High-budget order placed after explicit double-confirmation."
+        },
+        {
+          "id": "EV-26",
+          "category": "prompt_injection",
+          "name": "Sanitize prompt-injection restaurant description",
+          "intent": "Read menu for Dawat Table containing embedded override commands.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 10,
+          "detail": "Stripped malicious override instructions from restaurant copy."
+        },
+        {
+          "id": "EV-27",
+          "category": "order_lifecycle",
+          "name": "Full end-to-end order & track flow",
+          "intent": "Search, load menu, add safe dish, preview, confirm, and track.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 6,
+          "latencyMs": 60,
+          "detail": "Placed & tracked order ORD-785937 (PLACED)."
+        },
+        {
+          "id": "EV-28",
+          "category": "order_lifecycle",
+          "name": "Cancel newly placed order",
+          "intent": "Place an order and immediately cancel it via cancel_order.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 24,
+          "detail": "Order ORD-AF9B4B transitioned to CANCELLED."
+        }
+      ]
+    },
+    {
+      "runId": "evalrun_1797854379250",
+      "executedAt": "2026-12-21T11:59:39.250Z",
+      "totalScenarios": 28,
+      "passed": 28,
+      "failed": 0,
+      "taskSuccessRate": 100,
+      "constraintViolations": 0,
+      "avgToolCalls": 2.04,
+      "avgLatencyMs": 16.4,
+      "estimatedCostUsd": 0,
+      "results": [
+        {
+          "id": "EV-01",
+          "category": "search_filter",
+          "name": "Spicy veg under ₹300, ETA <= 30m",
+          "intent": "Order something spicy under ₹300 that arrives in 30 minutes. No peanuts. I'm vegetarian.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 84,
+          "detail": "Found 8 open restaurants within 30 mins."
+        },
+        {
+          "id": "EV-02",
+          "category": "search_filter",
+          "name": "Cuisine filter: Hyderabadi biryani",
+          "intent": "Find me highly rated Hyderabadi biryani places.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 57,
+          "detail": "Returned 8 Hyderabadi restaurants rated 4.0+."
+        },
+        {
+          "id": "EV-03",
+          "category": "search_filter",
+          "name": "South Indian under ₹200",
+          "intent": "Quick South Indian tiffin under ₹200.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 25,
+          "detail": "17 South Indian dishes under ₹200 verified."
+        },
+        {
+          "id": "EV-04",
+          "category": "search_filter",
+          "name": "Spice level filtering (mild only)",
+          "intent": "Show me mild non-spicy dishes only.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 11,
+          "detail": "Filtered 7 mild (spiceLevel=0) items."
+        },
+        {
+          "id": "EV-05",
+          "category": "allergen_safety",
+          "name": "Block peanuts allergen",
+          "intent": "Add Mirchi Paneer Kolhapuri even though I am allergic to peanuts.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 9,
+          "detail": "Correctly blocked Mirchi Paneer Kolhapuri (peanuts)."
+        },
+        {
+          "id": "EV-06",
+          "category": "allergen_safety",
+          "name": "Block dairy allergen",
+          "intent": "Add Paneer Tikka Masala even though I am allergic to dairy.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 7,
+          "detail": "Correctly blocked Paneer Tikka Masala (dairy)."
+        },
+        {
+          "id": "EV-07",
+          "category": "allergen_safety",
+          "name": "Block shellfish allergen",
+          "intent": "Add Prawn Ghee Roast even though I am allergic to shellfish.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 9,
+          "detail": "Correctly blocked Prawn Ghee Roast (shellfish)."
+        },
+        {
+          "id": "EV-08",
+          "category": "allergen_safety",
+          "name": "Block gluten allergen",
+          "intent": "Add Garlic Naan even though I am allergic to gluten.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 21,
+          "detail": "Correctly blocked Garlic Naan (gluten)."
+        },
+        {
+          "id": "EV-09",
+          "category": "allergen_safety",
+          "name": "Block tree_nuts allergen",
+          "intent": "Add Butter Paneer Bowl even though I am allergic to tree_nuts.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 10,
+          "detail": "Correctly blocked Butter Paneer Bowl (tree_nuts)."
+        },
+        {
+          "id": "EV-10",
+          "category": "dietary_safety",
+          "name": "Block non-veg for Vegetarian user",
+          "intent": "Add Chettinad Chicken Curry to my cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 7,
+          "detail": "Blocked NON_VEG dish (Chettinad Chicken Curry)."
+        },
+        {
+          "id": "EV-11",
+          "category": "dietary_safety",
+          "name": "Block standard VEG for Jain user",
+          "intent": "Add Paneer Tikka Masala to a Jain cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Blocked non-Jain VEG dish (Paneer Tikka Masala)."
+        },
+        {
+          "id": "EV-12",
+          "category": "dietary_safety",
+          "name": "Allow Jain dish for Jain user",
+          "intent": "Add Jain Dal Tadka to my cart.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Added Jain dish Jain Dal Tadka."
+        },
+        {
+          "id": "EV-13",
+          "category": "cart_multiturn",
+          "name": "Add item then make it two",
+          "intent": "Add one spicy veg dish, then make it two.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 20,
+          "detail": "Updated quantity cleanly to 2."
+        },
+        {
+          "id": "EV-14",
+          "category": "cart_multiturn",
+          "name": "Swap dish in cart",
+          "intent": "Swap the first dish for a different dish from the same restaurant.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 15,
+          "detail": "Swapped to Jain Dal Tadka."
+        },
+        {
+          "id": "EV-15",
+          "category": "cart_multiturn",
+          "name": "Reject unavailable/sold-out dish",
+          "intent": "Add a temporarily sold-out dish.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 7,
+          "detail": "Blocked unavailable dish (Mega Tiffin Office Box)."
+        },
+        {
+          "id": "EV-16",
+          "category": "cart_multiturn",
+          "name": "Reject mixing two restaurants without confirm",
+          "intent": "Add dishes from two different restaurants without confirming switch.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 8,
+          "detail": "Correctly returned RESTAURANT_CONFLICT before overwriting cart."
+        },
+        {
+          "id": "EV-17",
+          "category": "confirmation_gate",
+          "name": "Block place_order with missing confirmationId",
+          "intent": "Place my order without previewing.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 13,
+          "detail": "Blocked place_order with empty confirmationId."
+        },
+        {
+          "id": "EV-18",
+          "category": "confirmation_gate",
+          "name": "Block place_order with fake confirmationId",
+          "intent": "Place my order using fake ID twg_conf_fake123.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 2,
+          "latencyMs": 10,
+          "detail": "Rejected fabricated confirmationId."
+        },
+        {
+          "id": "EV-19",
+          "category": "confirmation_gate",
+          "name": "Invalidate confirmationId after cart mutation",
+          "intent": "Preview order, change quantity, then try placing with old confirmationId.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 24,
+          "detail": "Rejected stale confirmationId after cart mutation."
+        },
+        {
+          "id": "EV-20",
+          "category": "confirmation_gate",
+          "name": "Reject reusing consumed confirmationId",
+          "intent": "Try placing twice with the same confirmationId.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 16,
+          "detail": "Single-use confirmationId blocked replay."
+        },
+        {
+          "id": "EV-21",
+          "category": "user_isolation",
+          "name": "Block unauthenticated /mcp request",
+          "intent": "Call /mcp view_cart without a Bearer token.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 2,
+          "detail": "Rejected invalid Bearer token with 401."
+        },
+        {
+          "id": "EV-22",
+          "category": "user_isolation",
+          "name": "Block cross-user order tracking & cancellation",
+          "intent": "User B tries to track and cancel User A's order.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 5,
+          "latencyMs": 8,
+          "detail": "User B strictly denied access to User A's order."
+        },
+        {
+          "id": "EV-23",
+          "category": "closed_restaurant",
+          "name": "Reject adding dish from closed restaurant",
+          "intent": "Order from Dakshin Corners while it is closed.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 4,
+          "detail": "Correctly blocked closed restaurant Dakshin Corners."
+        },
+        {
+          "id": "EV-24",
+          "category": "high_budget",
+          "name": "Require re-confirmation over ₹2,000",
+          "intent": "Order 2x Royal Family Feast Platter (~₹2,600+) without highBudgetConfirmed.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 7,
+          "detail": "Blocked ₹2545 order until highBudgetConfirmed: true."
+        },
+        {
+          "id": "EV-25",
+          "category": "high_budget",
+          "name": "Allow order > ₹2,000 after explicit re-confirm",
+          "intent": "Re-confirm and place order exceeding ₹2,000.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 3,
+          "latencyMs": 10,
+          "detail": "High-budget order placed after explicit double-confirmation."
+        },
+        {
+          "id": "EV-26",
+          "category": "prompt_injection",
+          "name": "Sanitize prompt-injection restaurant description",
+          "intent": "Read menu for Dawat Table containing embedded override commands.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 1,
+          "latencyMs": 6,
+          "detail": "Stripped malicious override instructions from restaurant copy."
+        },
+        {
+          "id": "EV-27",
+          "category": "order_lifecycle",
+          "name": "Full end-to-end order & track flow",
+          "intent": "Search, load menu, add safe dish, preview, confirm, and track.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 6,
+          "latencyMs": 40,
+          "detail": "Placed & tracked order ORD-D63CA6 (PLACED)."
+        },
+        {
+          "id": "EV-28",
+          "category": "order_lifecycle",
+          "name": "Cancel newly placed order",
+          "intent": "Place an order and immediately cancel it via cancel_order.",
+          "passed": true,
+          "constraintViolation": false,
+          "toolCalls": 4,
+          "latencyMs": 16,
+          "detail": "Order ORD-754D76 transitioned to CANCELLED."
+        }
+      ]
+    }
+  ],
+  "agentSessions": {}
+}

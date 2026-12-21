@@ -1,0 +1,198 @@
+import { useEffect, useState } from "react";
+import { Play, CheckCircle2, XCircle } from "lucide-react";
+import { api } from "../lib/api";
+import type { EvalRunReport } from "../lib/types";
+
+export function EvalsView() {
+  const [report, setReport] = useState<EvalRunReport | null>(null);
+  const [running, setRunning] = useState(false);
+  const [filter, setFilter] = useState<string>("all");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .getEvalReports()
+      .then((res) => {
+        if (res.reports.length > 0) {
+          setReport(res.reports[0]);
+        }
+      })
+      .catch(() => {
+        // empty initially
+      });
+  }, []);
+
+  const handleRun = async () => {
+    setRunning(true);
+    setError(null);
+    try {
+      const res = await api.runEvalSuite();
+      setReport(res.report);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Evaluation failed.");
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const categories = report
+    ? ["all", ...Array.from(new Set(report.results.map((r) => r.category)))]
+    : ["all"];
+
+  const visibleResults = report
+    ? report.results.filter((r) => filter === "all" || r.category === filter)
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-semibold text-[#171614]">
+            Evaluation Suite
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-[#5E5B55]">
+            Executes 28 end-to-end scenarios directly against live isolated tokens and the
+            Streamable HTTP <code className="font-mono">/mcp</code> server, checking allergen
+            blocks, dietary rules, confirmation gates, user isolation, and prompt-injection defense.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={running}
+          onClick={handleRun}
+          className="flex items-center gap-2 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#BE3B15] disabled:opacity-50"
+        >
+          <Play className="h-4 w-4" />
+          <span>{running ? "Running 28 tests…" : "Run Evaluation"}</span>
+        </button>
+      </div>
+
+      {error && (
+        <p className="rounded-lg bg-[#FDEEEE] px-4 py-3 text-sm text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+
+      {!report ? (
+        <div className="rounded-2xl border border-[#E4E1D9] bg-white p-12 text-center">
+          <p className="text-sm font-medium text-[#171614]">No evaluation run yet</p>
+          <p className="mx-auto mt-1 max-w-md text-xs text-[#5E5B55]">
+            Click Run Evaluation to execute all 28 scenarios against the live MCP server
+            and generate a full safety and latency report.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* KPI Row */}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
+              <p className="text-xs text-[#5E5B55]">Task Success Rate</p>
+              <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#15803D]">
+                {report.taskSuccessRate}%
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-[#827E76]">
+                {report.passed}/{report.totalScenarios} passed
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
+              <p className="text-xs text-[#5E5B55]">Constraint Violations</p>
+              <p
+                className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
+                  report.constraintViolations === 0 ? "text-[#15803D]" : "text-[#B91C1C]"
+                }`}
+              >
+                {report.constraintViolations}
+              </p>
+              <p className="mt-1 text-xs text-[#827E76]">Allergen / diet / auth leaks</p>
+            </div>
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
+              <p className="text-xs text-[#5E5B55]">Avg Tool Calls</p>
+              <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#171614]">
+                {report.avgToolCalls}
+              </p>
+              <p className="mt-1 text-xs text-[#827E76]">Per scenario via /mcp</p>
+            </div>
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
+              <p className="text-xs text-[#5E5B55]">Avg Latency</p>
+              <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#171614]">
+                {report.avgLatencyMs} ms
+              </p>
+              <p className="mt-1 text-xs tabular-nums text-[#827E76]">
+                Est. LLM cost ${report.estimatedCostUsd.toFixed(4)}
+              </p>
+            </div>
+          </div>
+
+          {/* Category filter */}
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F1EFE9] p-1">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter(cat)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap capitalize transition-colors ${
+                  filter === cat
+                    ? "bg-white text-[#171614] shadow-sm"
+                    : "text-[#5E5B55] hover:text-[#171614]"
+                }`}
+              >
+                {cat.replace(/_/g, " ")}
+              </button>
+            ))}
+          </div>
+
+          {/* Scenario Results Table */}
+          <div className="overflow-x-auto rounded-2xl border border-[#E4E1D9] bg-white">
+            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E4E1D9] text-[#5E5B55]">
+                  <th className="px-4 py-3 font-medium">ID</th>
+                  <th className="px-4 py-3 font-medium">Scenario</th>
+                  <th className="px-4 py-3 font-medium">Category</th>
+                  <th className="px-4 py-3 font-medium">Result</th>
+                  <th className="px-4 py-3 font-medium text-right">Calls</th>
+                  <th className="px-4 py-3 font-medium text-right">Latency</th>
+                  <th className="px-4 py-3 font-medium">Verification Detail</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1EFE9]">
+                {visibleResults.map((row) => (
+                  <tr key={row.id} className="hover:bg-[#F8F7F4]">
+                    <td className="px-4 py-3 font-mono font-medium text-[#171614]">
+                      {row.id}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-[#171614]">{row.name}</td>
+                    <td className="px-4 py-3 capitalize text-[#5E5B55]">
+                      {row.category.replace(/_/g, " ")}
+                    </td>
+                    <td className="px-4 py-3">
+                      {row.passed ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-[#15803D]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Pass
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-medium text-[#B91C1C]">
+                          <XCircle className="h-3.5 w-3.5" />
+                          Fail
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#5E5B55]">
+                      {row.toolCalls}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#5E5B55]">
+                      {row.latencyMs} ms
+                    </td>
+                    <td className="px-4 py-3 text-[#5E5B55]">{row.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

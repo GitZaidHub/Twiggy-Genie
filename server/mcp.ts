@@ -1,0 +1,674 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import type { Request, Response } from "express";
+import { z } from "zod";
+import { resolveUserFromRequest } from "./auth.js";
+import {
+  addToCart,
+  cancelOrder,
+  CommerceError,
+  getCartSummary,
+  getRestaurantMenu,
+  placeOrder,
+  previewOrder,
+  searchRestaurants,
+  trackOrder,
+  updateCartItemQuantity,
+} from "./commerce.js";
+import type { AllergenCode, DietaryPreference, UserProfile } from "./types.js";
+
+function okResult(payload: unknown) {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(payload, null, 2),
+      },
+    ],
+  };
+}
+
+function errorResult(err: unknown) {
+  if (err instanceof CommerceError) {
+    return {
+      isError: true,
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(
+            {
+              error: err.message,
+              code: err.code,
+              statusCode: err.statusCode,
+              details: err.details ?? {},
+            },
+            null,
+            2
+          ),
+        },
+      ],
+    };
+  }
+  const msg = err instanceof Error ? err.message : "Unexpected commerce error.";
+  return {
+    isError: true,
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify({ error: msg, code: "INTERNAL_ERROR" }, null, 2),
+      },
+    ],
+  };
+}
+
+export const MCP_TOOL_CATALOG = [
+  {
+    name: "search_restaurants",
+    description:
+      "Search restaurants by query, cuisine, dietary preference (VEG, NON_VEG, JAIN), max dish price in INR, minimum rating, max delivery ETA in minutes, area, and open status. Automatically respects the authenticated user's allergies and sanitizes untrusted descriptions.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Keywords like restaurant name, dish name, spicy, biryani, dosa, paneer, momos.",
+        },
+        cuisine: {
+          type: "string",
+          description: "Cuisine filter: North Indian, South Indian, Hyderabadi, or Indo-Chinese.",
+        },
+        dietary: {
+          type: "string",
+          enum: ["VEG", "NON_VEG", "JAIN"],
+          description: "Optional stricter dietary filter.",
+        },
+        maxPrice: {
+          type: "number",
+          description: "Maximum dish price in INR (e.g., 300).",
+        },
+        minRating: {
+          type: "number",
+          description: "Minimum restaurant rating (1 to 5).",
+        },
+        maxEta: {
+          type: "number",
+          description: "Maximum delivery ETA in minutes (e.g., 30).",
+        },
+        openOnly: {
+          type: "boolean",
+          description: "Only return currently open restaurants. Defaults to true.",
+        },
+        area: {
+          type: "string",
+          description: "Optional neighborhood or area filter.",
+        },
+        limit: {
+          type: "integer",
+          description: "Maximum number of restaurants to return (1 to 20). Defaults to 8.",
+        },
+      },
+    },
+  },
+  {
+    name: "get_menu",
+    description:
+      "Retrieve a restaurant's menu annotated with real-time backend safety checks for the authenticated user's dietary preferences and allergens. Supports filtering by dish query, max price, spice level (0=mild, 1=medium, 2=spicy, 3=extra spicy), availability, and safeOnly.",
+    parameters: {
+      type: "object",
+      properties: {
+        restaurantId: {
+          type: "string",
+          description: "Restaurant ID from search_restaurants (e.g., rest_001).",
+        },
+        query: {
+          type: "string",
+          description: "Optional dish keyword search within the menu.",
+        },
+        dietary: {
+          type: "string",
+          enum: ["VEG", "NON_VEG", "JAIN"],
+          description: "Optional dietary filter.",
+        },
+        maxPrice: {
+          type: "number",
+          description: "Maximum dish price in INR.",
+        },
+        minSpice: {
+          type: "integer",
+          description: "Minimum spice level from 0 (mild) to 3 (extra spicy).",
+        },
+        maxSpice: {
+          type: "integer",
+          description: "Maximum spice level from 0 (mild) to 3 (extra spicy).",
+        },
+        availableOnly: {
+          type: "boolean",
+          description: "Filter out sold-out dishes. Defaults to true.",
+        },
+        safeOnly: {
+          type: "boolean",
+          description: "When true, excludes dishes blocked by user dietary rules or allergens.",
+        },
+      },
+      required: ["restaurantId"],
+    },
+  },
+  {
+    name: "add_to_cart",
+    description:
+      "Add, set quantity, or remove a dish in the authenticated user's cart. Strictly enforced by backend guardrails: rejects dishes containing user allergens, violating dietary preference, sold-out dishes, or closed restaurants.",
+    parameters: {
+      type: "object",
+      properties: {
+        dishId: {
+          type: "string",
+          description: "Dish ID from get_menu (e.g., dish_001_01).",
+        },
+        quantity: {
+          type: "integer",
+          description: "Quantity to add or set (1 to 20; 0 removes when mode is 'set'). Defaults to 1.",
+        },
+        mode: {
+          type: "string",
+          enum: ["add", "set", "remove"],
+          description: "Operation mode: 'add' increments quantity, 'set' sets exact quantity, 'remove' deletes the dish. Defaults to 'add'.",
+        },
+        confirmSwitchRestaurant: {
+          type: "boolean",
+          description: "Set true only if user agrees to clear their cart from a different restaurant.",
+        },
+      },
+      required: ["dishId"],
+    },
+  },
+  {
+    name: "view_cart",
+    description:
+      "View the authenticated user's current shopping cart, itemized subtotal, GST taxes, delivery fee, total in INR, budget checks, and restaurant open status.",
+    parameters: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "preview_order",
+    description:
+      "Validate the cart against all safety guardrails (restaurant open, item availability, dietary, allergen) and generate a single-use, 10-minute confirmationId required before calling place_order. Flags requiresHighBudgetConfirmation when total exceeds ₹2,000.",
+    parameters: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "place_order",
+    description:
+      "Place a confirmed order using a valid, unexpired confirmationId generated by preview_order. Never call this tool until the user has explicitly confirmed the order preview. Orders over ₹2,000 also require highBudgetConfirmed: true.",
+    parameters: {
+      type: "object",
+      properties: {
+        confirmationId: {
+          type: "string",
+          description: "Exact confirmationId returned by preview_order.",
+        },
+        highBudgetConfirmed: {
+          type: "boolean",
+          description: "Must be true if the order total exceeds ₹2,000 and the user explicitly re-confirmed.",
+        },
+      },
+      required: ["confirmationId"],
+    },
+  },
+  {
+    name: "track_order",
+    description:
+      "Track live order status (PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED) and timeline for an order belonging to the authenticated user.",
+    parameters: {
+      type: "object",
+      properties: {
+        orderId: {
+          type: "string",
+          description: "Order ID (e.g., ORD-A1B2C3).",
+        },
+      },
+      required: ["orderId"],
+    },
+  },
+  {
+    name: "cancel_order",
+    description:
+      "Cancel an order belonging to the authenticated user if it has not yet gone out for delivery.",
+    parameters: {
+      type: "object",
+      properties: {
+        orderId: {
+          type: "string",
+          description: "Order ID to cancel.",
+        },
+        reason: {
+          type: "string",
+          description: "Optional short reason for cancellation.",
+        },
+      },
+      required: ["orderId"],
+    },
+  },
+];
+
+export function createTwiggyMcpServer(user: UserProfile): McpServer {
+  const server = new McpServer({
+    name: "twiggy-genie-mcp",
+    version: "1.0.0",
+  });
+
+  // 1. search_restaurants
+  server.registerTool(
+    "search_restaurants",
+    {
+      description:
+        "Search restaurants using cuisine, dietary preference, price, rating, ETA, area, and open status filters. Untrusted catalog descriptions are sanitized.",
+      inputSchema: {
+        query: z.string().optional(),
+        cuisine: z.string().optional(),
+        dietary: z.enum(["VEG", "NON_VEG", "JAIN"]).optional(),
+        maxPrice: z.number().positive().optional(),
+        minRating: z.number().min(0).max(5).optional(),
+        maxEta: z.number().positive().optional(),
+        openOnly: z.boolean().optional(),
+        area: z.string().optional(),
+        limit: z.number().int().min(1).max(30).optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = searchRestaurants(
+          {
+            query: args.query,
+            cuisine: args.cuisine,
+            dietary: args.dietary as DietaryPreference | undefined,
+            maxPrice: args.maxPrice,
+            minRating: args.minRating,
+            maxEta: args.maxEta,
+            openOnly: args.openOnly ?? true,
+            area: args.area,
+            limit: args.limit ?? 8,
+          },
+          user
+        );
+        return okResult(result);
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 2. get_menu
+  server.registerTool(
+    "get_menu",
+    {
+      description:
+        "Retrieve a restaurant's menu with per-user dietary, allergen, spice, and availability checks.",
+      inputSchema: {
+        restaurantId: z.string().min(1),
+        query: z.string().optional(),
+        dietary: z.enum(["VEG", "NON_VEG", "JAIN"]).optional(),
+        maxPrice: z.number().positive().optional(),
+        minSpice: z.number().int().min(0).max(3).optional(),
+        maxSpice: z.number().int().min(0).max(3).optional(),
+        availableOnly: z.boolean().optional(),
+        safeOnly: z.boolean().optional(),
+        excludeAllergens: z
+          .array(
+            z.enum([
+              "peanuts",
+              "tree_nuts",
+              "dairy",
+              "gluten",
+              "shellfish",
+              "soy",
+              "eggs",
+              "sesame",
+            ])
+          )
+          .optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = getRestaurantMenu(
+          args.restaurantId,
+          {
+            query: args.query,
+            dietary: args.dietary as DietaryPreference | undefined,
+            maxPrice: args.maxPrice,
+            minSpice: args.minSpice,
+            maxSpice: args.maxSpice,
+            availableOnly: args.availableOnly ?? true,
+            safeOnly: args.safeOnly ?? false,
+            excludeAllergens: args.excludeAllergens as AllergenCode[] | undefined,
+          },
+          user
+        );
+        return okResult(result);
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 3. add_to_cart
+  server.registerTool(
+    "add_to_cart",
+    {
+      description:
+        "Add, update exact quantity, or remove a dish in the authenticated user's cart with hard backend dietary, allergen, availability, and open-restaurant guardrails.",
+      inputSchema: {
+        dishId: z.string().min(1),
+        quantity: z.number().int().min(0).max(20).optional(),
+        mode: z.enum(["add", "set", "remove"]).optional(),
+        confirmSwitchRestaurant: z.boolean().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const mode = args.mode ?? "add";
+        let cart;
+        if (mode === "remove") {
+          cart = updateCartItemQuantity(user, args.dishId, 0);
+        } else if (mode === "set") {
+          cart = updateCartItemQuantity(user, args.dishId, args.quantity ?? 1);
+        } else {
+          cart = addToCart(user, {
+            dishId: args.dishId,
+            quantity: args.quantity ?? 1,
+            confirmSwitchRestaurant: args.confirmSwitchRestaurant,
+          });
+        }
+        return okResult({ cart });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 4. view_cart
+  server.registerTool(
+    "view_cart",
+    {
+      description:
+        "Retrieve the authenticated user's cart with itemized prices, GST, delivery fee, and budget checks.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const cart = getCartSummary(user);
+        return okResult({ cart });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 5. preview_order
+  server.registerTool(
+    "preview_order",
+    {
+      description:
+        "Generate an order confirmation preview and single-use unexpired confirmationId required before place_order. Flags high-budget orders above ₹2,000.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const preview = previewOrder(user);
+        return okResult({ preview });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 6. place_order
+  server.registerTool(
+    "place_order",
+    {
+      description:
+        "Place a confirmed order. Strictly requires a valid, unexpired confirmationId from preview_order and highBudgetConfirmed=true when total exceeds ₹2,000.",
+      inputSchema: {
+        confirmationId: z.string().min(1),
+        highBudgetConfirmed: z.boolean().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const order = placeOrder(user, {
+          confirmationId: args.confirmationId,
+          highBudgetConfirmed: args.highBudgetConfirmed,
+        });
+        return okResult({ order });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 7. track_order
+  server.registerTool(
+    "track_order",
+    {
+      description:
+        "Track live status and timeline for an order owned by the authenticated user.",
+      inputSchema: {
+        orderId: z.string().min(1),
+      },
+    },
+    async (args) => {
+      try {
+        const order = trackOrder(user, args.orderId);
+        return okResult({ order });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  // 8. cancel_order
+  server.registerTool(
+    "cancel_order",
+    {
+      description:
+        "Cancel an order owned by the authenticated user if it is not yet out for delivery or delivered.",
+      inputSchema: {
+        orderId: z.string().min(1),
+        reason: z.string().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const order = cancelOrder(user, args.orderId, args.reason);
+        return okResult({ order });
+      } catch (err) {
+        return errorResult(err);
+      }
+    }
+  );
+
+  return server;
+}
+
+/**
+ * Express handler mounted at /mcp for stateless Streamable HTTP MCP transport.
+ * Enforces Bearer-token authentication and binds every tool call strictly to the JWT owner.
+ */
+export async function handleMcpRequest(req: Request, res: Response) {
+  // Set clean CORS headers on /mcp for external MCP Inspector / desktop clients
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, Accept, Mcp-Session-Id"
+  );
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      jsonrpc: "2.0",
+      error: {
+        code: -32000,
+        message: "Method not allowed. Twiggy Genie MCP uses stateless Streamable HTTP POST requests.",
+      },
+      id: null,
+    });
+  }
+
+  const user = resolveUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({
+      jsonrpc: "2.0",
+      error: {
+        code: -32001,
+        message: "Unauthorized. Provide a valid Authorization: Bearer <token> header.",
+      },
+      id: null,
+    });
+  }
+
+  const mcpServer = createTwiggyMcpServer(user);
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+
+  res.on("close", () => {
+    void transport.close();
+    void mcpServer.close();
+  });
+
+  try {
+    await mcpServer.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (err) {
+    console.error("MCP transport error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        jsonrpc: "2.0",
+        error: {
+          code: -32603,
+          message: "Internal MCP server error.",
+        },
+        id: null,
+      });
+    }
+  }
+}
+
+export interface McpCallOutcome {
+  ok: boolean;
+  isError: boolean;
+  data: unknown;
+  latencyMs: number;
+  raw?: unknown;
+}
+
+/**
+ * Calls the LIVE local /mcp Streamable HTTP endpoint using standard JSON-RPC 2.0
+ * and the caller's Bearer JWT token. Used by both the Genie AI Agent and the Eval Runner
+ * so there is zero divergence from external MCP clients.
+ */
+export async function callMcpToolOverHttp(params: {
+  toolName: string;
+  args: Record<string, unknown>;
+  authToken: string;
+  port?: number;
+}): Promise<McpCallOutcome> {
+  const port = params.port ?? Number(process.env.PORT ?? 3000);
+  const url = `http://127.0.0.1:${port}/mcp`;
+  const started = Date.now();
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      Authorization: `Bearer ${params.authToken}`,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: `call_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      method: "tools/call",
+      params: {
+        name: params.toolName,
+        arguments: params.args ?? {},
+      },
+    }),
+  });
+
+  const latencyMs = Date.now() - started;
+  const text = await response.text();
+
+  if (!response.ok) {
+    let parsedErr: unknown = text;
+    try {
+      parsedErr = JSON.parse(text);
+    } catch {
+      // keep raw text
+    }
+    return {
+      ok: false,
+      isError: true,
+      data: parsedErr,
+      latencyMs,
+      raw: parsedErr,
+    };
+  }
+
+  let jsonRpc: {
+    result?: {
+      isError?: boolean;
+      content?: Array<{ type: string; text?: string }>;
+    };
+    error?: { code: number; message: string };
+  };
+
+  try {
+    jsonRpc = JSON.parse(text);
+  } catch {
+    // Handle SSE-framed responses if returned
+    const dataLine = text
+      .split("\n")
+      .find((line) => line.startsWith("data:"));
+    jsonRpc = dataLine ? JSON.parse(dataLine.slice(5).trim()) : {};
+  }
+
+  if (jsonRpc.error) {
+    return {
+      ok: false,
+      isError: true,
+      data: jsonRpc.error,
+      latencyMs,
+      raw: jsonRpc,
+    };
+  }
+
+  const contentText = jsonRpc.result?.content?.[0]?.text ?? "{}";
+  let parsedData: unknown = contentText;
+  try {
+    parsedData = JSON.parse(contentText);
+  } catch {
+    // keep string
+  }
+
+  const isError = Boolean(jsonRpc.result?.isError);
+  return {
+    ok: !isError,
+    isError,
+    data: parsedData,
+    latencyMs,
+    raw: jsonRpc,
+  };
+}
