@@ -219,7 +219,7 @@ export interface ChatMessage {
   model?: string;
 }
 
-export type LlmProviderId = "gemini" | "groq" | "openai_compat";
+export type LlmProviderId = "gemini" | "groq" | "openrouter" | "openai_compat";
 
 export interface LlmProviderDescriptor {
   id: LlmProviderId;

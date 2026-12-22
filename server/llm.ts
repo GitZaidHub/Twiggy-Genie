@@ -1,4 +1,4 @@
-export type LlmProviderId = "gemini" | "groq" | "openai_compat";
+export type LlmProviderId = "gemini" | "groq" | "openrouter" | "openai_compat";
 
 export interface LlmProviderDescriptor {
   id: LlmProviderId;
@@ -43,6 +43,14 @@ const SAFE_MODEL_ID_REGEX = /^[a-zA-Z0-9._:/-]{1,100}$/;
 
 const GEMINI_DEFAULT_MODELS = ["gemini-helium", "gemini-2.5-flash"];
 const GROQ_DEFAULT_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+const OPENROUTER_DEFAULT_MODELS = [
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "openai/gpt-4o-mini",
+  "google/gemini-2.0-flash-001",
+  "anthropic/claude-3.5-sonnet",
+  "qwen/qwen-2.5-72b-instruct",
+  "deepseek/deepseek-chat-v3-0324:free",
+];
 
 let groqModelsCache: { models: string[]; fetchedAt: number } | null = null;
 const GROQ_MODELS_CACHE_MS = 5 * 60 * 1000;
@@ -92,12 +100,31 @@ function unique(items: string[]): string[] {
   return Array.from(new Set(items.filter(Boolean)));
 }
 
+function redactSecretLikeText(text: string): string {
+  return text
+    .replace(/\b(sk-[a-zA-Z0-9_-]{8,}|gsk_[a-zA-Z0-9_-]{8,}|AIza[a-zA-Z0-9_-]{8,})\b/g, "[REDACTED]");
+}
+
+function isPrivateHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") {
+    return true;
+  }
+  if (host.endsWith(".local") || host.endsWith(".internal")) return true;
+  if (/^10\./.test(host)) return true;
+  if (/^169\.254\./.test(host)) return true;
+  if (/^192\.168\./.test(host)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
+  return false;
+}
+
 function getSafeOpenAiCompatBaseUrl(): string | null {
   const raw = process.env.LLM_BASE_URL?.trim();
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (isPrivateHostname(parsed.hostname)) return null;
     return parsed.toString().replace(/\/+$/, "");
   } catch {
     return null;
@@ -107,6 +134,8 @@ function getSafeOpenAiCompatBaseUrl(): string | null {
 export function getLlmProviders(): LlmProviderDescriptor[] {
   const geminiDefault = process.env.GEMINI_MODEL?.trim() || "gemini-helium";
   const groqDefault = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
+  const openRouterDefault =
+    process.env.OPENROUTER_MODEL?.trim() || "meta-llama/llama-3.3-70b-instruct:free";
   const compatBaseUrl = getSafeOpenAiCompatBaseUrl();
   const compatDefault = process.env.LLM_MODEL?.trim() || "gpt-4o-mini";
 
@@ -130,6 +159,16 @@ export function getLlmProviders(): LlmProviderDescriptor[] {
       envKeyHint: "GROQ_API_KEY",
       inputCostPer1M: Number(process.env.GROQ_INPUT_COST_PER_1M ?? 0.15),
       outputCostPer1M: Number(process.env.GROQ_OUTPUT_COST_PER_1M ?? 0.6),
+    },
+    {
+      id: "openrouter",
+      label: "OpenRouter",
+      configured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+      defaultModel: openRouterDefault,
+      models: unique([openRouterDefault, ...OPENROUTER_DEFAULT_MODELS]),
+      envKeyHint: "OPENROUTER_API_KEY",
+      inputCostPer1M: Number(process.env.OPENROUTER_INPUT_COST_PER_1M ?? 0.15),
+      outputCostPer1M: Number(process.env.OPENROUTER_OUTPUT_COST_PER_1M ?? 0.6),
     },
     {
       id: "openai_compat",
@@ -207,11 +246,11 @@ export function estimateProviderCostUsd(
 
 export function getMissingKeyMessage(providerId: LlmProviderId): string {
   const desc = getProviderDescriptor(providerId);
-  return `${desc.label} is not configured on the server yet. Add ${desc.envKeyHint} in Settings → Secrets to enable ${desc.label}.`;
+  return `${desc.label} is not configured on the server yet. Add ${desc.envKeyHint} in Settings → Secrets (or server .env) to enable ${desc.label}.`;
 }
 
 export async function callOpenAiCompatChat(params: {
-  provider: "groq" | "openai_compat";
+  provider: "groq" | "openrouter" | "openai_compat";
   model: string;
   messages: OpenAiChatMessage[];
   tools: OpenAiToolDef[];
@@ -222,12 +261,26 @@ export async function callOpenAiCompatChat(params: {
   outputTokens: number;
 }> {
   const isGroq = params.provider === "groq";
+  const isOpenRouter = params.provider === "openrouter";
+
   const apiKey = isGroq
     ? process.env.GROQ_API_KEY?.trim()
-    : process.env.LLM_API_KEY?.trim();
+    : isOpenRouter
+      ? process.env.OPENROUTER_API_KEY?.trim()
+      : process.env.LLM_API_KEY?.trim();
+
   const baseUrl = isGroq
     ? "https://api.groq.com/openai/v1"
-    : getSafeOpenAiCompatBaseUrl();
+    : isOpenRouter
+      ? "https://openrouter.ai/api/v1"
+      : getSafeOpenAiCompatBaseUrl();
+
+  const providerLabel = isGroq ? "Groq" : isOpenRouter ? "OpenRouter" : "LLM";
+  const envHint = isGroq
+    ? "GROQ_API_KEY"
+    : isOpenRouter
+      ? "OPENROUTER_API_KEY"
+      : "LLM_API_KEY";
 
   if (!apiKey || !baseUrl) {
     throw new Error(getMissingKeyMessage(params.provider));
@@ -237,16 +290,25 @@ export async function callOpenAiCompatChat(params: {
     ? baseUrl
     : `${baseUrl}/chat/completions`;
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${apiKey}`,
+  };
+  if (isOpenRouter) {
+    const appUrl = process.env.APP_URL?.trim();
+    if (appUrl && /^https?:\/\//i.test(appUrl)) {
+      headers["HTTP-Referer"] = appUrl;
+    }
+    headers["X-Title"] = "Twiggy Genie";
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
 
   try {
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers,
       body: JSON.stringify({
         model: params.model,
         messages: params.messages,
@@ -279,16 +341,17 @@ export async function callOpenAiCompatChat(params: {
     }
 
     if (!res.ok) {
-      const errMsg =
+      const errMsg = redactSecretLikeText(
         typeof payload.error === "string"
           ? payload.error
-          : payload.error?.message || rawText.slice(0, 240) || `HTTP ${res.status}`;
+          : payload.error?.message || rawText.slice(0, 240) || `HTTP ${res.status}`
+      );
       if (res.status === 401) {
         throw new Error(
-          `${isGroq ? "Groq" : "OpenAI-compatible"} API key was rejected (401). Check ${isGroq ? "GROQ_API_KEY" : "LLM_API_KEY"} in Settings → Secrets.`
+          `${providerLabel} API key was rejected (401). Check ${envHint} in Settings → Secrets (or server .env).`
         );
       }
-      throw new Error(`${isGroq ? "Groq" : "LLM"} error (${res.status}): ${errMsg}`);
+      throw new Error(`${providerLabel} error (${res.status}): ${errMsg}`);
     }
 
     const msg = payload.choices?.[0]?.message;

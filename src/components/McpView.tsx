@@ -28,7 +28,7 @@ export function McpView({ token, onRequestAuth }: McpViewProps) {
   const [resultMeta, setResultMeta] = useState<{ ok: boolean; latencyMs: number } | null>(null);
   const [running, setRunning] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [clientTab, setClientTab] = useState<"claude" | "groq" | "curl">("groq");
+  const [clientTab, setClientTab] = useState<"claude" | "groq" | "openrouter" | "curl">("groq");
 
   useEffect(() => {
     api
@@ -126,6 +126,26 @@ const res = await fetch("https://api.groq.com/openai/v1/responses", {
 });
 console.log(await res.json());`;
 
+  const buildOpenRouterSnippet = (tok: string) =>
+`// Call Twiggy Genie via OpenRouter (uses server-side OPENROUTER_API_KEY)
+// 1. Fetch MCP tool list: POST ${endpointUrl} (method: "tools/list")
+// 2. Call OpenRouter with those tool definitions:
+const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: \`Bearer \${process.env.OPENROUTER_API_KEY}\`,
+    "X-Title": "Twiggy Genie",
+  },
+  body: JSON.stringify({
+    model: "meta-llama/llama-3.3-70b-instruct:free",
+    messages: [{ role: "user", content: "Spicy veg under ₹300 in Bengaluru, no peanuts." }],
+    tools: [/* JSON-RPC tools/list schemas mapped to OpenAI function format */],
+  }),
+});
+// 3. Forward returned tool_calls to ${endpointUrl} with Authorization: Bearer ${tok}
+console.log(await res.json());`;
+
   const buildCurlSnippet = (tok: string) =>
 `curl -X POST "${endpointUrl}" \\
   -H "Content-Type: application/json" \\
@@ -136,16 +156,20 @@ console.log(await res.json());`;
   const activeSnippetDisplay =
     clientTab === "groq"
       ? buildGroqSnippet(tokenDisplay)
-      : clientTab === "curl"
-        ? buildCurlSnippet(tokenDisplay)
-        : claudeSnippetDisplay;
+      : clientTab === "openrouter"
+        ? buildOpenRouterSnippet(tokenDisplay)
+        : clientTab === "curl"
+          ? buildCurlSnippet(tokenDisplay)
+          : claudeSnippetDisplay;
 
   const activeSnippetCopy =
     clientTab === "groq"
       ? buildGroqSnippet(fullToken)
-      : clientTab === "curl"
-        ? buildCurlSnippet(fullToken)
-        : claudeSnippetCopy;
+      : clientTab === "openrouter"
+        ? buildOpenRouterSnippet(fullToken)
+        : clientTab === "curl"
+          ? buildCurlSnippet(fullToken)
+          : claudeSnippetCopy;
 
   return (
     <div className="space-y-8">
@@ -248,9 +272,10 @@ console.log(await res.json());`;
             </button>
           </div>
 
-          <div className="mt-3 inline-flex rounded-lg bg-[#F1EFE9] p-1 text-[11px] font-medium">
+          <div className="mt-3 inline-flex flex-wrap rounded-lg bg-[#F1EFE9] p-1 text-[11px] font-medium">
             {([
               ["groq", "Groq + MCP"],
+              ["openrouter", "OpenRouter"],
               ["claude", "Claude / Cursor"],
               ["curl", "cURL tools/list"],
             ] as const).map(([key, label]) => (

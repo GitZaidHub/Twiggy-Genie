@@ -13,6 +13,7 @@
     "eval": "tsx scripts/run-eval.ts",
     "eval:llm": "tsx scripts/run-eval.ts --mode llm --limit 25",
     "eval:groq": "tsx scripts/run-eval.ts --mode llm --provider groq --limit 25",
+    "eval:openrouter": "tsx scripts/run-eval.ts --mode llm --provider openrouter --limit 25",
     "db:seed": "tsx scripts/migrate-to-postgres.ts",
     "test": "tsx scripts/run-eval.ts"
   },

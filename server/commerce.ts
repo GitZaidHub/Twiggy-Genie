@@ -84,18 +84,40 @@ const STATUS_NOTES: Record<OrderStatus, string> = {
 
 let simulatorStarted = false;
 let simulatorTickRunning = false;
+const activeOrderIds = new Set<string>();
+
+function isActiveOrderStatus(status: OrderStatus): boolean {
+  return (
+    status === "PLACED" ||
+    status === "ACCEPTED" ||
+    status === "PREPARING" ||
+    status === "OUT_FOR_DELIVERY"
+  );
+}
+
+function syncActiveOrderFlag(order: Pick<Order, "id" | "status">) {
+  if (isActiveOrderStatus(order.status)) {
+    activeOrderIds.add(order.id);
+  } else {
+    activeOrderIds.delete(order.id);
+  }
+}
 
 export function startOrderLifecycleSimulator() {
   if (simulatorStarted) return;
   simulatorStarted = true;
   setInterval(() => {
     if (simulatorTickRunning) return;
+    // Skip querying PostgreSQL while idle so scale-to-zero instances stay quiet.
+    if (activeOrderIds.size === 0 && orderSubscribers.size === 0) return;
     simulatorTickRunning = true;
     void (async () => {
       try {
         const active = await db.listActiveOrders();
+        activeOrderIds.clear();
         const now = Date.now();
         for (const order of active) {
+          activeOrderIds.add(order.id);
           // Auto-advance orders every ~22 seconds for live demo smoothness
           const lastUpdate = new Date(order.updatedAt).getTime();
           if (now - lastUpdate < 22_000) continue;
@@ -106,7 +128,8 @@ export function startOrderLifecycleSimulator() {
           }
         }
       } catch (err) {
-        console.error("Order simulator tick error:", err);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn("Order simulator tick skipped:", msg);
       } finally {
         simulatorTickRunning = false;
       }
@@ -134,6 +157,7 @@ async function updateOrderStatus(
     ],
   };
   await db.saveOrder(updated);
+  syncActiveOrderFlag(updated);
   notifyOrderSubscribers(updated);
   return updated;
 }
@@ -828,12 +852,15 @@ export async function placeOrder(
       "CONFIRMATION_ALREADY_USED"
     );
   }
+  syncActiveOrderFlag(committed);
   notifyOrderSubscribers(committed);
   return committed;
 }
 
 export async function getUserOrders(user: UserProfile): Promise<Order[]> {
-  return await db.listOrdersByUser(user.id);
+  const list = await db.listOrdersByUser(user.id);
+  for (const o of list) syncActiveOrderFlag(o);
+  return list;
 }
 
 export async function trackOrder(user: UserProfile, orderId: string): Promise<Order> {
@@ -845,6 +872,7 @@ export async function trackOrder(user: UserProfile, orderId: string): Promise<Or
   if (order.userId !== user.id) {
     throw new CommerceError("You do not have access to this order.", 403, "FORBIDDEN_ORDER");
   }
+  syncActiveOrderFlag(order);
   return order;
 }
 

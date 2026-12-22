@@ -633,7 +633,7 @@ app.post("/api/genie/chat", requireAuth, async (req: AuthenticatedRequest, res) 
       .optional(),
     activeConfirmationId: z.string().nullable().optional(),
     highBudgetConfirmed: z.boolean().optional(),
-    provider: z.enum(["gemini", "groq", "openai_compat"]).optional(),
+    provider: z.enum(["gemini", "groq", "openrouter", "openai_compat"]).optional(),
     model: z.string().min(1).max(100).optional(),
   });
 
@@ -688,7 +688,7 @@ app.post("/api/eval/run", async (req, res) => {
     const schema = z.object({
       mode: z.enum(["deterministic", "llm"]).optional(),
       intentLimit: z.number().int().min(1).max(40).optional(),
-      provider: z.enum(["gemini", "groq", "openai_compat"]).optional(),
+      provider: z.enum(["gemini", "groq", "openrouter", "openai_compat"]).optional(),
       model: z.string().min(1).max(100).optional(),
     });
     const input = schema.parse(req.body ?? {});
