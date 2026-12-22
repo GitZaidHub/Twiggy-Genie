@@ -1,14 +1,16 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Users } from "lucide-react";
 import { formatINR } from "../lib/api";
-import { ORDER_STAGES, type Order } from "../lib/types";
+import { ORDER_STAGES, type GroupOrderSummary, type Order } from "../lib/types";
 
 interface OrdersViewProps {
   orders: Order[];
+  groupOrders?: GroupOrderSummary[];
   busyOrderId: string | null;
   onRefresh: () => void;
   onCancelOrder: (orderId: string) => void;
   onAdvanceOrder: (orderId: string) => void;
   onBrowseExplore: () => void;
+  onOpenGroupOrder?: (shareToken: string) => void;
 }
 
 const STAGE_LABEL: Record<string, string> = {
@@ -22,28 +24,69 @@ const STAGE_LABEL: Record<string, string> = {
 
 export function OrdersView({
   orders,
+  groupOrders = [],
   busyOrderId,
   onRefresh,
   onCancelOrder,
   onAdvanceOrder,
   onBrowseExplore,
+  onOpenGroupOrder,
 }: OrdersViewProps) {
+  const groupSection = groupOrders.length > 0 && onOpenGroupOrder && (
+    <section className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[#171614]">
+        <Users className="h-4 w-4 text-[#D9481E]" />
+        <h2>Shared Group Orders</h2>
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        {groupOrders.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() => onOpenGroupOrder(g.shareToken)}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E1D9] bg-[#F8F7F4] p-3.5 text-left transition-colors hover:border-[#D9481E]"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#171614]">{g.title}</p>
+              <p className="mt-0.5 text-[11px] text-[#5E5B55]">
+                {g.participants.length} joined · {g.itemCount} items · {formatINR(g.total)}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 text-[11px] font-semibold ${
+                g.status === "PLACED"
+                  ? "text-[#15803D]"
+                  : g.status === "CANCELLED" || g.expired
+                    ? "text-[#B91C1C]"
+                    : "text-[#D9481E]"
+              }`}
+            >
+              {g.expired ? "EXPIRED" : g.status}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-12 text-center">
-        <h2 className="font-display text-xl font-semibold text-[#171614]">No orders yet</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm text-[#5E5B55]">
-          Once you preview and confirm an order through Genie or Explore, live lifecycle
-          tracking appears here.
-        </p>
-        <button
-          type="button"
-          onClick={onBrowseExplore}
-          className="mt-5 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#BE3B15]"
-        >
-          Explore Menus
-        </button>
+      <div className="space-y-6">
+        {groupSection}
+        <div className="rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-12 text-center">
+          <h2 className="font-display text-xl font-semibold text-[#171614]">No orders yet</h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-[#5E5B55]">
+            Once you preview and confirm an order through Genie or Explore, live lifecycle
+            tracking appears here.
+          </p>
+          <button
+            type="button"
+            onClick={onBrowseExplore}
+            className="mt-5 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#BE3B15]"
+          >
+            Explore Menus
+          </button>
+        </div>
       </div>
     );
   }
@@ -68,6 +111,8 @@ export function OrdersView({
           <span>Refresh</span>
         </button>
       </div>
+
+      {groupSection}
 
       <div className="space-y-5">
         {orders.map((order) => {

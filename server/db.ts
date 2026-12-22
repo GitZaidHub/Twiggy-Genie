@@ -6,6 +6,7 @@ import {
   carts,
   dishes as dishesTable,
   evalReports,
+  groupOrders as groupOrdersTable,
   orderPreviews,
   orders as ordersTable,
   restaurants as restaurantsTable,
@@ -19,6 +20,10 @@ import type {
   Dish,
   EvalRunReport,
   EvalScenarioResult,
+  GroupOrder,
+  GroupOrderItem,
+  GroupOrderParticipant,
+  GroupOrderStatus,
   Order,
   OrderPreview,
   OrderStatus,
@@ -161,6 +166,26 @@ function mapEvalReportRow(row: typeof evalReports.$inferSelect): EvalRunReport {
     totalOutputTokens: row.totalOutputTokens ?? undefined,
     estimatedCostUsd: row.estimatedCostUsd,
     results: (row.results ?? []) as EvalScenarioResult[],
+  };
+}
+
+function mapGroupOrderRow(row: typeof groupOrdersTable.$inferSelect): GroupOrder {
+  return {
+    id: row.id,
+    shareToken: row.shareToken,
+    hostUserId: row.hostUserId,
+    hostName: row.hostName,
+    title: row.title,
+    restaurantId: row.restaurantId,
+    restaurantName: row.restaurantName,
+    deliveryAddress: row.deliveryAddress,
+    status: row.status as GroupOrderStatus,
+    items: (row.items ?? []) as GroupOrderItem[],
+    participants: (row.participants ?? []) as GroupOrderParticipant[],
+    placedOrderId: row.placedOrderId ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    expiresAt: row.expiresAt,
   };
 }
 
@@ -763,6 +788,78 @@ class TwiggyPostgresDatabase {
       return row?.interactionId ?? null;
     } catch (error) {
       wrapDbError("getAgentSessionId", error);
+    }
+  }
+
+  // ---- Group Orders ----
+  async saveGroupOrder(group: GroupOrder): Promise<GroupOrder> {
+    try {
+      await pgDb
+        .insert(groupOrdersTable)
+        .values({
+          id: group.id,
+          shareToken: group.shareToken,
+          hostUserId: group.hostUserId,
+          hostName: group.hostName,
+          title: group.title,
+          restaurantId: group.restaurantId,
+          restaurantName: group.restaurantName,
+          deliveryAddress: group.deliveryAddress,
+          status: group.status,
+          items: group.items,
+          participants: group.participants,
+          placedOrderId: group.placedOrderId,
+          createdAt: group.createdAt,
+          updatedAt: group.updatedAt,
+          expiresAt: group.expiresAt,
+        })
+        .onConflictDoUpdate({
+          target: groupOrdersTable.id,
+          set: {
+            title: group.title,
+            deliveryAddress: group.deliveryAddress,
+            status: group.status,
+            items: group.items,
+            participants: group.participants,
+            placedOrderId: group.placedOrderId,
+            updatedAt: group.updatedAt,
+          },
+        });
+      return group;
+    } catch (error) {
+      wrapDbError("saveGroupOrder", error);
+    }
+  }
+
+  async getGroupOrderByToken(shareToken: string): Promise<GroupOrder | null> {
+    try {
+      const [row] = await pgDb
+        .select()
+        .from(groupOrdersTable)
+        .where(eq(groupOrdersTable.shareToken, shareToken))
+        .limit(1);
+      return row ? mapGroupOrderRow(row) : null;
+    } catch (error) {
+      wrapDbError("getGroupOrderByToken", error);
+    }
+  }
+
+  async listGroupOrdersForUser(userId: string): Promise<GroupOrder[]> {
+    try {
+      const rows = await pgDb
+        .select()
+        .from(groupOrdersTable)
+        .orderBy(desc(groupOrdersTable.updatedAt))
+        .limit(50);
+      return rows
+        .map(mapGroupOrderRow)
+        .filter(
+          (g) =>
+            g.hostUserId === userId ||
+            g.participants.some((p) => p.userId === userId)
+        );
+    } catch (error) {
+      wrapDbError("listGroupOrdersForUser", error);
     }
   }
 }

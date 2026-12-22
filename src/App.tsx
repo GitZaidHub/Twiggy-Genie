@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Mic, MicOff } from "lucide-react";
+import { ArrowUp, CloudSun, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { AuthModal } from "./components/AuthModal";
 import { CartPanel } from "./components/CartPanel";
 import { EvalsView } from "./components/EvalsView";
 import { ExploreView } from "./components/ExploreView";
+import { GroupOrderDrawer } from "./components/GroupOrderDrawer";
 import { LiveOrderCard } from "./components/LiveOrderCard";
 import { McpView } from "./components/McpView";
 import { OrdersView } from "./components/OrdersView";
 import { ToolTraceCard } from "./components/ToolTraceCard";
+import { useVoiceOrder } from "./hooks/useVoiceOrder";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   api,
@@ -21,7 +23,9 @@ import { auth, logOutFirebase } from "./lib/firebase";
 import type {
   CartSummary,
   ChatMessage,
+  ContextualSuggestions,
   DatasetStats,
+  GroupOrderSummary,
   LlmProviderDescriptor,
   LlmProviderId,
   Order,
@@ -38,18 +42,6 @@ const STARTER_PROMPTS = [
   "Check R001 menu and add D0001 only if it fits my profile.",
   "Order 10 paneer biryanis for the office and preview first.",
 ];
-
-// Minimal ambient typing for browser Web Speech API (Hinglish voice input bonus)
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-}
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>("genie");
@@ -68,13 +60,32 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("twiggy_tts_enabled") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [suggestions, setSuggestions] = useState<ContextualSuggestions | null>(null);
+  const [groupOrders, setGroupOrders] = useState<GroupOrderSummary[]>([]);
+  const [activeGroupToken, setActiveGroupToken] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("group");
+    } catch {
+      return null;
+    }
+  });
   const [llmProviders, setLlmProviders] = useState<LlmProviderDescriptor[]>([]);
   const [llmProvider, setLlmProvider] = useState<LlmProviderId>("gemini");
   const [llmModel, setLlmModel] = useState<string>("gemini-helium");
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceReplyRef = useRef(voiceReplyEnabled);
+  voiceReplyRef.current = voiceReplyEnabled;
+  const sendMessageRef = useRef<(text?: string, fromVoice?: boolean) => Promise<void>>(
+    async () => {}
+  );
 
   const showToast = useCallback((text: string, tone: "ok" | "error" = "ok") => {
     setToast({ text, tone });
@@ -150,16 +161,41 @@ export default function App() {
     }
   }, []);
 
+  const refreshGroupOrders = useCallback(async (authToken: string) => {
+    try {
+      const res = await api.listGroupOrders(authToken);
+      setGroupOrders(res.groupOrders);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (!token) {
       setCart(null);
       setOrders([]);
+      setGroupOrders([]);
       setPreview(null);
       return;
     }
     void refreshCart(token);
     void refreshOrders(token);
-  }, [token, refreshCart, refreshOrders]);
+    void refreshGroupOrders(token);
+  }, [token, refreshCart, refreshOrders, refreshGroupOrders]);
+
+  // Fetch time-of-day + live weather prompt suggestions matched to the user's city/profile
+  useEffect(() => {
+    let active = true;
+    api
+      .getSuggestions(user?.city, token)
+      .then((res) => {
+        if (active) setSuggestions(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.city, user?.dietaryPreference, user?.defaultBudget, token]);
 
   const applyOrderUpdate = useCallback(
     (incoming: Order, notifyOnTransition = false) => {
@@ -372,7 +408,66 @@ export default function App() {
     }
   };
 
-  const sendMessage = async (textToSend?: string) => {
+  const openGroupToken = useCallback((shareToken: string | null) => {
+    setActiveGroupToken(shareToken);
+    try {
+      const url = new URL(window.location.href);
+      if (shareToken) {
+        url.searchParams.set("group", shareToken);
+      } else {
+        url.searchParams.delete("group");
+      }
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+
+  const handleStartGroupOrder = async (restaurant?: Restaurant) => {
+    if (!token) {
+      setAuthOpen(true);
+      return;
+    }
+    try {
+      const res = await api.createGroupOrder(token, {
+        restaurantId: restaurant?.id,
+        seedFromCart: !restaurant,
+      });
+      await refreshGroupOrders(token);
+      openGroupToken(res.groupOrder.shareToken);
+      showToast("Group order link created! Share it with friends.");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not create group order.",
+        "error"
+      );
+    }
+  };
+
+  const voice = useVoiceOrder({
+    token,
+    onTranscript: (transcript) => {
+      showToast(`Heard: "${transcript}"`);
+      void sendMessageRef.current(transcript, true);
+    },
+    onError: (msg) => showToast(msg, "error"),
+  });
+
+  const toggleVoiceReply = () => {
+    setVoiceReplyEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("twiggy_tts_enabled", String(next));
+      } catch {
+        // ignore
+      }
+      if (!next) voice.stopSpeaking();
+      showToast(next ? "Voice replies enabled." : "Voice replies muted.");
+      return next;
+    });
+  };
+
+  const sendMessage = async (textToSend?: string, fromVoice = false) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed || streaming) return;
     if (!token) {
@@ -463,21 +558,25 @@ export default function App() {
           showToast(`Order ${placedOrder.id} placed.`);
         },
         onDone: (meta) => {
+          let finalText = "";
           setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? {
-                    ...m,
-                    streaming: false,
-                    latencyMs: meta.latencyMs,
-                    toolCalls: meta.toolCalls,
-                    guardrailBlocks: meta.guardrailBlocks,
-                    provider: meta.provider,
-                    model: meta.model,
-                  }
-                : m
-            )
+            prev.map((m) => {
+              if (m.id !== assistantId) return m;
+              finalText = m.text;
+              return {
+                ...m,
+                streaming: false,
+                latencyMs: meta.latencyMs,
+                toolCalls: meta.toolCalls,
+                guardrailBlocks: meta.guardrailBlocks,
+                provider: meta.provider,
+                model: meta.model,
+              };
+            })
           );
+          if ((voiceReplyRef.current || fromVoice) && finalText.trim()) {
+            void voice.speak(finalText, assistantId);
+          }
         },
         onError: (message) => {
           setMessages((prev) =>
@@ -493,39 +592,21 @@ export default function App() {
 
     setStreaming(false);
   };
+  sendMessageRef.current = sendMessage;
 
   const toggleVoiceInput = () => {
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      showToast("Voice dictation is not supported in this browser.", "error");
+    if (voice.phase === "listening") {
+      voice.stopListening(true);
       return;
     }
-
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setListening(false);
+    if (voice.phase === "transcribing") {
       return;
     }
-
-    const rec = new SpeechRec();
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript ?? "";
-      if (transcript) {
-        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
+    if (streaming) {
+      showToast("Wait for Genie to finish responding first.");
+      return;
+    }
+    void voice.startListening();
   };
 
   const handleAskGenieAboutRestaurant = (rest: Restaurant) => {
@@ -653,18 +734,34 @@ export default function App() {
                   </div>
 
                   <div>
-                    <p className="mb-2.5 text-xs font-medium text-[#5E5B55]">
-                      Try a request
-                    </p>
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5B55]">
+                      <span className="font-medium">Suggested for you</span>
+                      {suggestions && (
+                        <span className="flex items-center gap-1.5 text-[11px]">
+                          <CloudSun className="h-3.5 w-3.5 text-[#D9481E]" />
+                          <span>
+                            {suggestions.mealLabel} · {suggestions.city}
+                            {suggestions.weather
+                              ? ` · ${suggestions.weather.tempC}°C ${suggestions.weather.condition}`
+                              : ""}
+                          </span>
+                        </span>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      {STARTER_PROMPTS.map((prompt) => (
+                      {(suggestions?.suggestions ??
+                        STARTER_PROMPTS.map((prompt) => ({ prompt, tag: "Quick start" }))
+                      ).map((item) => (
                         <button
-                          key={prompt}
+                          key={item.prompt}
                           type="button"
-                          onClick={() => void sendMessage(prompt)}
+                          onClick={() => void sendMessage(item.prompt)}
                           className="rounded-xl border border-[#E4E1D9] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#171614] transition-colors hover:border-[#D9481E] hover:bg-[#FDF1EC]"
                         >
-                          {prompt}
+                          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#D9481E]">
+                            {item.tag}
+                          </span>
+                          <span>{item.prompt}</span>
                         </button>
                       ))}
                     </div>
@@ -713,13 +810,38 @@ export default function App() {
                         {msg.role === "assistant" &&
                           !msg.streaming &&
                           msg.latencyMs !== undefined && (
-                            <p className="mt-3 text-[11px] font-mono tabular-nums text-[#827E76]">
-                              {msg.provider ? `${msg.provider} · ${msg.model ?? ""} · ` : ""}
-                              {msg.toolCalls ?? 0} tool calls · {msg.latencyMs} ms
-                              {msg.guardrailBlocks
-                                ? ` · ${msg.guardrailBlocks} blocked`
-                                : ""}
-                            </p>
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#827E76]">
+                              <p className="font-mono tabular-nums">
+                                {msg.provider ? `${msg.provider} · ${msg.model ?? ""} · ` : ""}
+                                {msg.toolCalls ?? 0} tool calls · {msg.latencyMs} ms
+                                {msg.guardrailBlocks
+                                  ? ` · ${msg.guardrailBlocks} blocked`
+                                  : ""}
+                              </p>
+                              {msg.text && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    voice.speakingMessageId === msg.id
+                                      ? voice.stopSpeaking()
+                                      : void voice.speak(msg.text, msg.id)
+                                  }
+                                  className="flex items-center gap-1 font-medium text-[#5E5B55] hover:text-[#D9481E]"
+                                >
+                                  {voice.speakingMessageId === msg.id ? (
+                                    <>
+                                      <VolumeX className="h-3.5 w-3.5 text-[#D9481E]" />
+                                      <span className="text-[#D9481E]">Stop</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="h-3.5 w-3.5" />
+                                      <span>Listen</span>
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
                           )}
                       </div>
                     </div>
@@ -776,6 +898,79 @@ export default function App() {
                 );
               })()}
 
+              {/* Active Voice Ordering Status Bar */}
+              {voice.phase !== "idle" && (
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-[#E4E1D9] bg-[#FDF1EC] px-3.5 py-2 text-xs text-[#171614]">
+                  <div className="flex items-center gap-2.5">
+                    {voice.phase === "listening" && (
+                      <>
+                        <span className="flex h-4 items-end gap-0.5" aria-hidden="true">
+                          {[0.4, 0.85, 0.6, 1, 0.5].map((mult, idx) => {
+                            const h = Math.min(1, voice.audioLevel * mult + 0.15);
+                            const hClass =
+                              h > 0.78
+                                ? "h-4"
+                                : h > 0.52
+                                  ? "h-3"
+                                  : h > 0.3
+                                    ? "h-2"
+                                    : "h-1";
+                            return (
+                              <span
+                                key={idx}
+                                className={`w-1 rounded-full bg-[#D9481E] transition-all duration-100 ${hClass}`}
+                              />
+                            );
+                          })}
+                        </span>
+                        <span className="font-medium">
+                          Listening ({voice.elapsedSec}s) — speak your order, pauses auto-send
+                        </span>
+                      </>
+                    )}
+                    {voice.phase === "transcribing" && (
+                      <span className="font-medium text-[#5E5B55]">
+                        Transcribing your order…
+                      </span>
+                    )}
+                    {voice.phase === "speaking" && (
+                      <span className="font-medium text-[#D9481E]">
+                        Genie is speaking…
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {voice.phase === "listening" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => voice.stopListening(false)}
+                          className="rounded-md px-2 py-1 text-[11px] font-medium text-[#5E5B55] hover:bg-white"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => voice.stopListening(true)}
+                          className="rounded-md bg-[#D9481E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#BE3B15]"
+                        >
+                          Send
+                        </button>
+                      </>
+                    )}
+                    {voice.phase === "speaking" && (
+                      <button
+                        type="button"
+                        onClick={voice.stopSpeaking}
+                        className="rounded-md border border-[#E4E1D9] bg-white px-2.5 py-1 text-[11px] font-medium text-[#171614] hover:bg-[#F1EFE9]"
+                      >
+                        Stop
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Composer */}
               <form
                 onSubmit={(e) => {
@@ -787,18 +982,42 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
+                  disabled={voice.phase === "transcribing"}
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                    listening
-                      ? "bg-[#FDEEEE] text-[#B91C1C]"
-                      : "text-[#5E5B55] hover:bg-[#F1EFE9] hover:text-[#171614]"
+                    voice.phase === "listening"
+                      ? "bg-[#D9481E] text-white"
+                      : voice.phase === "transcribing"
+                        ? "bg-[#F1EFE9] text-[#827E76]"
+                        : "text-[#5E5B55] hover:bg-[#F1EFE9] hover:text-[#171614]"
                   }`}
-                  aria-label={listening ? "Stop voice input" : "Start voice input"}
-                  title="Voice input (English / Hinglish)"
+                  aria-label={
+                    voice.phase === "listening"
+                      ? "Stop recording and send order"
+                      : "Start voice ordering"
+                  }
+                  title="Voice ordering (English / Hinglish — auto-sends when you pause)"
                 >
-                  {listening ? (
+                  {voice.phase === "listening" ? (
                     <MicOff className="h-4 w-4" />
                   ) : (
                     <Mic className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleVoiceReply}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                    voiceReplyEnabled
+                      ? "bg-[#FDF1EC] text-[#D9481E]"
+                      : "text-[#5E5B55] hover:bg-[#F1EFE9] hover:text-[#171614]"
+                  }`}
+                  aria-label={voiceReplyEnabled ? "Disable voice replies" : "Enable voice replies"}
+                  title={voiceReplyEnabled ? "Voice replies on" : "Read Genie replies aloud"}
+                >
+                  {voiceReplyEnabled ? (
+                    <Volume2 className="h-4 w-4" />
+                  ) : (
+                    <VolumeX className="h-4 w-4" />
                   )}
                 </button>
                 <textarea
@@ -838,6 +1057,7 @@ export default function App() {
                 onConfirmOrder={(cid, hb) => void handleConfirmOrder(cid, hb)}
                 onCancelPreview={() => setPreview(null)}
                 onEditProfile={() => setAuthOpen(true)}
+                onStartGroupOrder={() => void handleStartGroupOrder()}
               />
             </div>
           </div>
@@ -849,19 +1069,25 @@ export default function App() {
             user={user}
             onAddDish={handleAddDish}
             onAskGenieAboutRestaurant={handleAskGenieAboutRestaurant}
+            onStartGroupOrder={(rest) => void handleStartGroupOrder(rest)}
           />
         )}
 
         {tab === "orders" && (
           <OrdersView
             orders={orders}
+            groupOrders={groupOrders}
             busyOrderId={busyOrderId}
             onRefresh={() => {
-              if (token) void refreshOrders(token);
+              if (token) {
+                void refreshOrders(token);
+                void refreshGroupOrders(token);
+              }
             }}
             onCancelOrder={(id) => void handleCancelOrder(id)}
             onAdvanceOrder={(id) => void handleAdvanceOrder(id)}
             onBrowseExplore={() => setTab("explore")}
+            onOpenGroupOrder={(shareToken) => openGroupToken(shareToken)}
           />
         )}
 
@@ -894,6 +1120,19 @@ export default function App() {
         onAuthenticated={handleAuthenticated}
         onProfileUpdated={handleProfileUpdated}
         onLogout={handleLogout}
+      />
+
+      <GroupOrderDrawer
+        shareToken={activeGroupToken}
+        token={token}
+        user={user}
+        onClose={() => openGroupToken(null)}
+        onOrderPlaced={(placedOrder) => {
+          applyOrderUpdate(placedOrder, false);
+          if (token) void refreshGroupOrders(token);
+          setTab("orders");
+        }}
+        onToast={showToast}
       />
     </div>
   );

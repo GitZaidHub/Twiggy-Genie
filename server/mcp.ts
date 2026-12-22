@@ -553,7 +553,24 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
         if (mode === "remove") {
           cart = await updateCartItemQuantity(user, args.dishId, 0);
         } else if (mode === "set") {
-          cart = await updateCartItemQuantity(user, args.dishId, args.quantity ?? 1);
+          const desiredQty = args.quantity ?? 1;
+          if (desiredQty <= 0) {
+            cart = await updateCartItemQuantity(user, args.dishId, 0);
+          } else {
+            try {
+              cart = await updateCartItemQuantity(user, args.dishId, desiredQty);
+            } catch (err) {
+              if (err instanceof CommerceError && err.code === "CART_ITEM_NOT_FOUND") {
+                cart = await addToCart(user, {
+                  dishId: args.dishId,
+                  quantity: desiredQty,
+                  confirmSwitchRestaurant: args.confirmSwitchRestaurant,
+                });
+              } else {
+                throw err;
+              }
+            }
+          }
         } else {
           cart = await addToCart(user, {
             dishId: args.dishId,
@@ -691,7 +708,11 @@ export async function handleMcpRequest(req: Request, res: Response) {
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, Accept, Mcp-Session-Id"
+    "Content-Type, Authorization, Accept, Mcp-Session-Id, Mcp-Protocol-Version"
+  );
+  res.setHeader(
+    "Access-Control-Expose-Headers",
+    "Mcp-Session-Id, Mcp-Protocol-Version"
   );
 
   if (req.method === "OPTIONS") {

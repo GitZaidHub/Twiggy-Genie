@@ -1,10 +1,12 @@
 import type {
   AllergenCode,
   CartSummary,
+  ContextualSuggestions,
   DatasetStats,
   DietaryPreference,
   Dish,
   EvalRunReport,
+  GroupOrderSummary,
   LlmProviderId,
   LlmProvidersResponse,
   McpToolSpec,
@@ -256,6 +258,102 @@ export const api = {
       method: "POST",
       body: JSON.stringify(options ?? { mode: "deterministic" }),
     }),
+
+  getSuggestions: (city?: string, token?: string | null) => {
+    const sp = new URLSearchParams();
+    if (city) sp.set("city", city);
+    const qs = sp.toString();
+    return request<ContextualSuggestions>(
+      `/api/suggestions${qs ? `?${qs}` : ""}`,
+      {},
+      token
+    );
+  },
+
+  listGroupOrders: (token: string) =>
+    request<{ groupOrders: GroupOrderSummary[] }>("/api/group-orders", {}, token),
+
+  createGroupOrder: (
+    token: string,
+    payload: { title?: string; restaurantId?: string; seedFromCart?: boolean }
+  ) =>
+    request<{ groupOrder: GroupOrderSummary }>(
+      "/api/group-orders",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  getGroupOrder: (shareToken: string, token?: string | null) =>
+    request<{
+      groupOrder: GroupOrderSummary;
+      restaurant: Restaurant | null;
+      menu: Dish[];
+    }>(`/api/group-orders/${encodeURIComponent(shareToken)}`, {}, token),
+
+  joinGroupOrder: (shareToken: string, token: string) =>
+    request<{ groupOrder: GroupOrderSummary }>(
+      `/api/group-orders/${encodeURIComponent(shareToken)}/join`,
+      { method: "POST" },
+      token
+    ),
+
+  updateGroupOrderItem: (
+    shareToken: string,
+    token: string,
+    payload: { dishId: string; quantity?: number; mode?: "add" | "set" | "remove" }
+  ) =>
+    request<{ groupOrder: GroupOrderSummary }>(
+      `/api/group-orders/${encodeURIComponent(shareToken)}/items`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  checkoutGroupOrder: (
+    shareToken: string,
+    token: string,
+    highBudgetConfirmed = false
+  ) =>
+    request<{ groupOrder: GroupOrderSummary; order: Order }>(
+      `/api/group-orders/${encodeURIComponent(shareToken)}/checkout`,
+      {
+        method: "POST",
+        body: JSON.stringify({ highBudgetConfirmed }),
+      },
+      token
+    ),
+
+  cancelGroupOrder: (shareToken: string, token: string) =>
+    request<{ groupOrder: GroupOrderSummary }>(
+      `/api/group-orders/${encodeURIComponent(shareToken)}/cancel`,
+      { method: "POST" },
+      token
+    ),
+
+  transcribeVoice: (token: string, audioBase64: string, mimeType: string) =>
+    request<{ text: string; provider: "gemini" | "groq" }>(
+      "/api/voice/transcribe",
+      {
+        method: "POST",
+        body: JSON.stringify({ audioBase64, mimeType }),
+      },
+      token
+    ),
+
+  synthesizeVoice: (token: string, text: string) =>
+    request<{ audioBase64: string; mimeType: string }>(
+      "/api/voice/speak",
+      {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      },
+      token
+    ),
 };
 
 export interface StreamCallbacks {

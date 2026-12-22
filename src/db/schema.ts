@@ -11,6 +11,8 @@ import {
 import type {
   CartItem,
   EvalScenarioResult,
+  GroupOrderItem,
+  GroupOrderParticipant,
   OrderTimelineEvent,
 } from "../../server/types.ts";
 
@@ -129,6 +131,26 @@ export const orders = pgTable("orders", {
   timeline: jsonb("timeline").$type<OrderTimelineEvent[]>().notNull().default([]),
 });
 
+export const groupOrders = pgTable("group_orders", {
+  id: text("id").primaryKey(),
+  shareToken: text("share_token").notNull().unique(),
+  hostUserId: text("host_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  hostName: text("host_name").notNull(),
+  title: text("title").notNull(),
+  restaurantId: text("restaurant_id").notNull(),
+  restaurantName: text("restaurant_name").notNull(),
+  deliveryAddress: text("delivery_address").notNull(),
+  status: text("status").notNull().default("OPEN"),
+  items: jsonb("items").$type<GroupOrderItem[]>().notNull().default([]),
+  participants: jsonb("participants").$type<GroupOrderParticipant[]>().notNull().default([]),
+  placedOrderId: text("placed_order_id"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
 export const evalReports = pgTable("eval_reports", {
   runId: text("run_id").primaryKey(),
   executedAt: text("executed_at").notNull(),
@@ -172,4 +194,5 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   previews: many(orderPreviews),
   orders: many(orders),
+  hostedGroupOrders: many(groupOrders),
 }));

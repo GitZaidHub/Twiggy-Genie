@@ -857,6 +857,102 @@ export async function placeOrder(
   return committed;
 }
 
+export async function createOrderFromItems(
+  host: UserProfile,
+  params: {
+    restaurantId: string;
+    items: Array<{
+      dishId: string;
+      dishName: string;
+      unitPrice: number;
+      quantity: number;
+      vegType: Order["items"][number]["vegType"];
+      jainFriendly: boolean;
+      dietary: DietaryPreference;
+      allergens: AllergenCode[];
+      spiceLevel: number;
+      prepTimeMins: number;
+      lineTotal: number;
+    }>;
+    deliveryAddress: string;
+    highBudgetConfirmed?: boolean;
+    confirmationId: string;
+    customNote?: string;
+  }
+): Promise<Order> {
+  const { restaurants, dishes } = getSeededCatalog();
+  const restaurant = restaurants.find((r) => r.id === params.restaurantId);
+  if (!restaurant || !restaurant.isOpen) {
+    throw new CommerceError(
+      "This restaurant is currently closed and cannot accept group orders.",
+      400,
+      "RESTAURANT_CLOSED"
+    );
+  }
+  if (params.items.length === 0) {
+    throw new CommerceError("Cannot place an empty group order.", 400, "EMPTY_CART");
+  }
+
+  for (const item of params.items) {
+    const dish = dishes.find((d) => d.id === item.dishId);
+    if (!dish || !dish.isAvailable) {
+      throw new CommerceError(
+        `Dish "${item.dishName}" is currently unavailable.`,
+        400,
+        "DISH_UNAVAILABLE"
+      );
+    }
+  }
+
+  const subtotal = params.items.reduce((sum, i) => sum + i.lineTotal, 0);
+  const deliveryFee = DELIVERY_FEE;
+  const taxes = Math.round(subtotal * TAX_RATE);
+  const total = subtotal + deliveryFee + taxes;
+  const maxPrep = Math.max(...params.items.map((i) => i.prepTimeMins ?? 18));
+  const etaMins = computeDeliveryEtaMins(restaurant, maxPrep, host.city);
+
+  if (total > HIGH_BUDGET_THRESHOLD && !params.highBudgetConfirmed) {
+    throw new CommerceError(
+      `This group order total (₹${total}) exceeds ₹${HIGH_BUDGET_THRESHOLD}. Explicit confirmation is required to place it.`,
+      400,
+      "HIGH_BUDGET_CONFIRMATION_REQUIRED",
+      { total, threshold: HIGH_BUDGET_THRESHOLD }
+    );
+  }
+
+  const nowIso = new Date().toISOString();
+  const orderId = `ORD-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const order: Order = {
+    id: orderId,
+    userId: host.id,
+    restaurantId: restaurant.id,
+    restaurantName: restaurant.name,
+    deliveryAddress: params.deliveryAddress || host.address,
+    items: params.items.map((i) => ({ ...i })),
+    subtotal,
+    deliveryFee,
+    taxes,
+    total,
+    status: "PLACED",
+    etaMins,
+    confirmationId: params.confirmationId,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    timeline: [
+      {
+        status: "PLACED",
+        at: nowIso,
+        note: params.customNote ?? STATUS_NOTES.PLACED,
+      },
+    ],
+  };
+
+  await db.saveOrder(order);
+  syncActiveOrderFlag(order);
+  notifyOrderSubscribers(order);
+  return order;
+}
+
 export async function getUserOrders(user: UserProfile): Promise<Order[]> {
   const list = await db.listOrdersByUser(user.id);
   for (const o of list) syncActiveOrderFlag(o);

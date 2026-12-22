@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, ShieldAlert, X, Plus } from "lucide-react";
+import { Search, ShieldAlert, X, Plus, Users } from "lucide-react";
 import {
   api,
   CUISINE_IMAGES,
@@ -16,6 +16,7 @@ interface ExploreViewProps {
   user: UserProfile | null;
   onAddDish: (dishId: string, confirmSwitch?: boolean) => Promise<void>;
   onAskGenieAboutRestaurant: (restaurant: Restaurant) => void;
+  onStartGroupOrder?: (restaurant: Restaurant) => void;
 }
 
 const CUISINES = [
@@ -35,6 +36,7 @@ export function ExploreView({
   user,
   onAddDish,
   onAskGenieAboutRestaurant,
+  onStartGroupOrder,
 }: ExploreViewProps) {
   const [query, setQuery] = useState("");
   const [cuisine, setCuisine] = useState("All");
@@ -382,17 +384,33 @@ export function ExploreView({
                 />
                 <span>Hide dishes blocked by my diet or allergies</span>
               </label>
-              <button
-                type="button"
-                onClick={() => {
-                  const r = selectedRest;
-                  setSelectedRest(null);
-                  onAskGenieAboutRestaurant(r);
-                }}
-                className="font-medium text-[#D9481E] hover:underline"
-              >
-                Ask Genie about this menu
-              </button>
+              <div className="flex items-center gap-3">
+                {onStartGroupOrder && selectedRest.isOpen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const r = selectedRest;
+                      setSelectedRest(null);
+                      onStartGroupOrder(r);
+                    }}
+                    className="flex items-center gap-1 font-medium text-[#171614] hover:text-[#D9481E]"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Group Order</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const r = selectedRest;
+                    setSelectedRest(null);
+                    onAskGenieAboutRestaurant(r);
+                  }}
+                  className="font-medium text-[#D9481E] hover:underline"
+                >
+                  Ask Genie about this menu
+                </button>
+              </div>
             </div>
 
             {selectedRest.untrustedTextFlagged && (

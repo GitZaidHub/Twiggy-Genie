@@ -37,6 +37,17 @@ import { getCuisineStats, getOfficialIntents } from "./server/dataset.js";
 import { db } from "./server/db.js";
 import { runEndToEndEvaluationSuite } from "./server/eval.js";
 import {
+  cancelGroupOrder,
+  checkoutGroupOrder,
+  createGroupOrder,
+  getGroupOrderDetails,
+  joinGroupOrder,
+  listUserGroupOrders,
+  updateGroupOrderItem,
+} from "./server/groupOrders.js";
+import { getContextualSuggestions } from "./server/suggestions.js";
+import { synthesizeSpeech, transcribeAudioClip } from "./server/voice.js";
+import {
   getDefaultLlmSelection,
   getLlmProvidersLive,
   getMissingKeyMessage,
@@ -53,7 +64,7 @@ import {
 const PORT = Number(process.env.PORT ?? 3000);
 const app = express();
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "8mb" }));
 
 const FlexibleDietary = z.string().min(1).max(32);
 const FlexibleAllergens = z.array(z.string().min(1).max(40));
@@ -130,6 +141,17 @@ app.get("/api/stats", (_req, res) => {
 
 app.get("/api/intents", (_req, res) => {
   res.json({ intents: getOfficialIntents() });
+});
+
+app.get("/api/suggestions", async (req, res) => {
+  try {
+    const user = await resolveUserFromRequest(req);
+    const city = typeof req.query.city === "string" ? req.query.city : undefined;
+    const payload = await getContextualSuggestions({ city, user });
+    return res.json(payload);
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
 app.get("/api/llm/providers", async (_req, res) => {
@@ -579,6 +601,132 @@ app.post("/api/orders/:id/advance", requireAuth, async (req: AuthenticatedReques
 });
 
 // =========================================================================
+// Shared-Link Group Orders (Bonus Feature)
+// =========================================================================
+function buildGroupShareUrl(req: express.Request, shareToken: string): string {
+  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`;
+  const proto = req.get("x-forwarded-proto") || req.protocol || "http";
+  return `${proto}://${host}/?group=${encodeURIComponent(shareToken)}`;
+}
+
+app.get("/api/group-orders", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const list = await listUserGroupOrders(req.user!);
+    return res.json({
+      groupOrders: list.map((g) => ({
+        ...g,
+        shareUrl: buildGroupShareUrl(req, g.shareToken),
+      })),
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/group-orders", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      title: z.string().min(2).max(120).optional(),
+      restaurantId: z.string().min(1).max(32).optional(),
+      seedFromCart: z.boolean().optional(),
+    });
+    const input = schema.parse(req.body ?? {});
+    const groupOrder = await createGroupOrder(req.user!, input);
+    return res.status(201).json({
+      groupOrder: {
+        ...groupOrder,
+        shareUrl: buildGroupShareUrl(req, groupOrder.shareToken),
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.get("/api/group-orders/:token", async (req, res) => {
+  try {
+    const viewer = await resolveUserFromRequest(req);
+    const details = await getGroupOrderDetails(String(req.params.token), viewer);
+    return res.json({
+      ...details,
+      groupOrder: {
+        ...details.groupOrder,
+        shareUrl: buildGroupShareUrl(req, details.groupOrder.shareToken),
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/group-orders/:token/join", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const groupOrder = await joinGroupOrder(String(req.params.token), req.user!);
+    return res.json({
+      groupOrder: {
+        ...groupOrder,
+        shareUrl: buildGroupShareUrl(req, groupOrder.shareToken),
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/group-orders/:token/items", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      dishId: z.string().min(1),
+      quantity: z.number().int().min(0).max(20).optional(),
+      mode: z.enum(["add", "set", "remove"]).optional(),
+    });
+    const input = schema.parse(req.body);
+    const groupOrder = await updateGroupOrderItem(String(req.params.token), req.user!, input);
+    return res.json({
+      groupOrder: {
+        ...groupOrder,
+        shareUrl: buildGroupShareUrl(req, groupOrder.shareToken),
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/group-orders/:token/checkout", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      highBudgetConfirmed: z.boolean().optional(),
+    });
+    const input = schema.parse(req.body ?? {});
+    const outcome = await checkoutGroupOrder(String(req.params.token), req.user!, input);
+    return res.status(201).json({
+      groupOrder: {
+        ...outcome.groupOrder,
+        shareUrl: buildGroupShareUrl(req, outcome.groupOrder.shareToken),
+      },
+      order: outcome.order,
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/group-orders/:token/cancel", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const groupOrder = await cancelGroupOrder(String(req.params.token), req.user!);
+    return res.json({
+      groupOrder: {
+        ...groupOrder,
+        shareUrl: buildGroupShareUrl(req, groupOrder.shareToken),
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+// =========================================================================
 // MCP Server Info, Tool Tester & Streamable HTTP Endpoint (/mcp) (M3)
 // =========================================================================
 app.all("/mcp", (req, res) => {
@@ -614,6 +762,43 @@ app.post("/api/mcp/test", requireAuth, async (req: AuthenticatedRequest, res) =>
     return res.json(outcome);
   } catch (err) {
     return handleError(res, err);
+  }
+});
+
+// =========================================================================
+// Voice Ordering API (Audio Transcription & Natural TTS)
+// =========================================================================
+app.post("/api/voice/transcribe", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      audioBase64: z.string().min(16),
+      mimeType: z.string().max(100).optional(),
+    });
+    const input = schema.parse(req.body ?? {});
+    const result = await transcribeAudioClip({
+      audioBase64: input.audioBase64,
+      mimeType: input.mimeType,
+    });
+    return res.json(result);
+  } catch (err) {
+    if (err instanceof z.ZodError) return handleError(res, err);
+    const message = err instanceof Error ? err.message : "Voice transcription failed.";
+    return res.status(400).json({ error: message, code: "VOICE_TRANSCRIBE_ERROR" });
+  }
+});
+
+app.post("/api/voice/speak", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const schema = z.object({
+      text: z.string().min(1).max(2000),
+    });
+    const input = schema.parse(req.body ?? {});
+    const result = await synthesizeSpeech({ text: input.text });
+    return res.json(result);
+  } catch (err) {
+    if (err instanceof z.ZodError) return handleError(res, err);
+    const message = err instanceof Error ? err.message : "Speech synthesis failed.";
+    return res.status(400).json({ error: message, code: "VOICE_TTS_ERROR" });
   }
 });
 
@@ -734,7 +919,9 @@ async function startServer() {
   } else if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
     app.get("*", (req, res, next) => {
-      if (req.path.startsWith("/api/") || req.path === "/mcp") return next();
+      if (req.path.startsWith("/api/") || req.path === "/mcp" || req.path.startsWith("/mcp/")) {
+        return next();
+      }
       res.sendFile(path.join(distDir, "index.html"));
     });
   }

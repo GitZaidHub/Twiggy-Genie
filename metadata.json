@@ -1,6 +1,6 @@
 {
   "name": "Twiggy Genie",
   "description": "AI-powered food ordering assistant built over a shared Streamable HTTP MCP server, with backend dietary and allergen guardrails, confirmation-gated checkout, live order tracking, and end-to-end evaluations.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

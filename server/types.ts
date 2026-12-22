@@ -327,3 +327,77 @@ export interface EvalRunReport {
   estimatedCostUsd: number;
   results: EvalScenarioResult[];
 }
+
+export type GroupOrderStatus = "OPEN" | "PLACED" | "CANCELLED";
+
+export interface GroupOrderItem extends CartItem {
+  addedByUserId: string;
+  addedByName: string;
+}
+
+export interface GroupOrderParticipant {
+  userId: string;
+  name: string;
+  dietaryPreference: DietaryPreference;
+  allergens: AllergenCode[];
+  joinedAt: string;
+}
+
+export interface GroupOrder {
+  id: string;
+  shareToken: string;
+  hostUserId: string;
+  hostName: string;
+  title: string;
+  restaurantId: string;
+  restaurantName: string;
+  deliveryAddress: string;
+  status: GroupOrderStatus;
+  items: GroupOrderItem[];
+  participants: GroupOrderParticipant[];
+  placedOrderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string;
+}
+
+export interface GroupOrderSplit {
+  userId: string;
+  name: string;
+  itemCount: number;
+  subtotal: number;
+  feeShare: number;
+  taxShare: number;
+  total: number;
+}
+
+export interface GroupOrderSummary extends GroupOrder {
+  itemCount: number;
+  subtotal: number;
+  deliveryFee: number;
+  taxes: number;
+  total: number;
+  etaMins: number;
+  restaurantIsOpen: boolean;
+  requiresHighBudgetConfirmation: boolean;
+  splits: GroupOrderSplit[];
+  expired: boolean;
+}
+
+export interface ContextSuggestionItem {
+  prompt: string;
+  tag: string;
+}
+
+export interface ContextualSuggestions {
+  city: string;
+  mealSlot: "breakfast" | "lunch" | "evening" | "dinner" | "late_night";
+  mealLabel: string;
+  weather: {
+    tempC: number;
+    condition: string;
+    category: "rain" | "hot" | "cool" | "mild";
+    source: "open-meteo" | "fallback";
+  } | null;
+  suggestions: ContextSuggestionItem[];
+}

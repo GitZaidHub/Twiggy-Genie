@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, Users } from "lucide-react";
 import { dietaryLabel, formatINR, spiceLabel, vegTypeLabel } from "../lib/api";
 import type { CartSummary, OrderPreview, UserProfile } from "../lib/types";
 
@@ -14,6 +14,7 @@ interface CartPanelProps {
   onConfirmOrder: (confirmationId: string, highBudgetConfirmed: boolean) => void;
   onCancelPreview: () => void;
   onEditProfile: () => void;
+  onStartGroupOrder?: () => void;
 }
 
 export function CartPanel({
@@ -27,6 +28,7 @@ export function CartPanel({
   onConfirmOrder,
   onCancelPreview,
   onEditProfile,
+  onStartGroupOrder,
 }: CartPanelProps) {
   const [highBudgetChecked, setHighBudgetChecked] = useState(false);
   const [remainingSecs, setRemainingSecs] = useState<number>(0);
@@ -269,14 +271,27 @@ export function CartPanel({
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onPreviewOrder}
-              className="mt-4 w-full rounded-lg bg-[#171614] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2F2D29] disabled:opacity-50"
-            >
-              Preview Order
-            </button>
+            <div className="mt-4 space-y-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onPreviewOrder}
+                className="w-full rounded-lg bg-[#171614] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2F2D29] disabled:opacity-50"
+              >
+                Preview Order
+              </button>
+              {onStartGroupOrder && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onStartGroupOrder}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E4E1D9] bg-[#F8F7F4] px-3 py-2 text-xs font-medium text-[#171614] transition-colors hover:border-[#D9481E] hover:text-[#D9481E] disabled:opacity-50"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Share as Group Order</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
