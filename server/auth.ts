@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import type { NextFunction, Request, Response } from "express";
+import { adminAuth } from "../src/lib/firebase-admin.ts";
 import { db } from "./db.js";
 import type { UserProfile } from "./types.js";
 
@@ -65,12 +66,38 @@ export function extractBearerToken(req: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
-export function resolveUserFromRequest(req: Request): UserProfile | null {
+/**
+ * Resolves the authenticated user from either:
+ * 1. A Twiggy signed JWT (used by /api/eval/token and external MCP clients), OR
+ * 2. A Firebase Auth ID token (verified cryptographically via firebase-admin).
+ */
+export async function resolveUserByToken(token: string): Promise<UserProfile | null> {
+  // Fast path: check Twiggy JWT first
+  const jwtPayload = verifyBearerToken(token);
+  if (jwtPayload) {
+    return await db.getUserById(jwtPayload.sub);
+  }
+
+  // Second path: verify Firebase ID token (Google Sign-In)
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    if (!decoded?.uid) return null;
+    const existing = await db.getUserByFirebaseUid(decoded.uid);
+    if (existing) return existing;
+    return await db.upsertFirebaseUser({
+      firebaseUid: decoded.uid,
+      email: decoded.email ?? `${decoded.uid}@firebase.twiggy.local`,
+      name: decoded.name ?? undefined,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveUserFromRequest(req: Request): Promise<UserProfile | null> {
   const token = extractBearerToken(req);
   if (!token) return null;
-  const payload = verifyBearerToken(token);
-  if (!payload) return null;
-  return db.getUserById(payload.sub);
+  return await resolveUserByToken(token);
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -78,7 +105,7 @@ export interface AuthenticatedRequest extends Request {
   authToken?: string;
 }
 
-export function requireAuth(
+export async function requireAuth(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
@@ -89,15 +116,16 @@ export function requireAuth(
       error: "Authentication required. Provide Authorization: Bearer <token>.",
     });
   }
-  const payload = verifyBearerToken(token);
-  if (!payload) {
-    return res.status(401).json({ error: "Invalid or expired bearer token." });
+  try {
+    const user = await resolveUserByToken(token);
+    if (!user) {
+      return res.status(401).json({ error: "Invalid or expired bearer token." });
+    }
+    req.user = user;
+    req.authToken = token;
+    next();
+  } catch (err) {
+    console.error("Auth verification error:", err);
+    return res.status(500).json({ error: "Authentication service error." });
   }
-  const user = db.getUserById(payload.sub);
-  if (!user) {
-    return res.status(401).json({ error: "User account no longer exists." });
-  }
-  req.user = user;
-  req.authToken = token;
-  next();
 }

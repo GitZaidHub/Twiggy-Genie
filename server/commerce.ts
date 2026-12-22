@@ -83,27 +83,42 @@ const STATUS_NOTES: Record<OrderStatus, string> = {
 };
 
 let simulatorStarted = false;
+let simulatorTickRunning = false;
 
 export function startOrderLifecycleSimulator() {
   if (simulatorStarted) return;
   simulatorStarted = true;
   setInterval(() => {
-    const active = db.listActiveOrders();
-    const now = Date.now();
-    for (const order of active) {
-      // Auto-advance orders every ~22 seconds for live demo smoothness
-      const lastUpdate = new Date(order.updatedAt).getTime();
-      if (now - lastUpdate < 22_000) continue;
-      const idx = ORDER_LIFECYCLE.indexOf(order.status);
-      if (idx >= 0 && idx < ORDER_LIFECYCLE.length - 1) {
-        const nextStatus = ORDER_LIFECYCLE[idx + 1];
-        updateOrderStatus(order, nextStatus);
+    if (simulatorTickRunning) return;
+    simulatorTickRunning = true;
+    void (async () => {
+      try {
+        const active = await db.listActiveOrders();
+        const now = Date.now();
+        for (const order of active) {
+          // Auto-advance orders every ~22 seconds for live demo smoothness
+          const lastUpdate = new Date(order.updatedAt).getTime();
+          if (now - lastUpdate < 22_000) continue;
+          const idx = ORDER_LIFECYCLE.indexOf(order.status);
+          if (idx >= 0 && idx < ORDER_LIFECYCLE.length - 1) {
+            const nextStatus = ORDER_LIFECYCLE[idx + 1];
+            await updateOrderStatus(order, nextStatus);
+          }
+        }
+      } catch (err) {
+        console.error("Order simulator tick error:", err);
+      } finally {
+        simulatorTickRunning = false;
       }
-    }
+    })();
   }, 5_000);
 }
 
-function updateOrderStatus(order: Order, nextStatus: OrderStatus, customNote?: string): Order {
+async function updateOrderStatus(
+  order: Order,
+  nextStatus: OrderStatus,
+  customNote?: string
+): Promise<Order> {
   const nowIso = new Date().toISOString();
   const updated: Order = {
     ...order,
@@ -118,7 +133,7 @@ function updateOrderStatus(order: Order, nextStatus: OrderStatus, customNote?: s
       },
     ],
   };
-  db.saveOrder(updated);
+  await db.saveOrder(updated);
   notifyOrderSubscribers(updated);
   return updated;
 }
@@ -489,15 +504,15 @@ export function searchDishes(
   };
 }
 
-export function getCartSummary(user: UserProfile): CartSummary {
-  const cart = db.getCart(user.id);
+export async function getCartSummary(user: UserProfile): Promise<CartSummary> {
+  const cart = await db.getCart(user.id);
   return buildCartSummary(cart, user);
 }
 
-export function addToCart(
+export async function addToCart(
   user: UserProfile,
   params: { dishId: string; quantity?: number; confirmSwitchRestaurant?: boolean }
-): CartSummary {
+): Promise<CartSummary> {
   const qty = Math.max(1, Math.min(20, Math.floor(params.quantity ?? 1)));
   const { restaurants, dishes } = getSeededCatalog();
   const normalizedDishId = params.dishId.trim().toUpperCase();
@@ -528,7 +543,7 @@ export function addToCart(
     });
   }
 
-  const cart = db.getCart(user.id);
+  const cart = await db.getCart(user.id);
   if (cart.restaurantId && cart.restaurantId !== restaurant.id && cart.items.length > 0) {
     if (!params.confirmSwitchRestaurant) {
       throw new CommerceError(
@@ -568,16 +583,16 @@ export function addToCart(
     });
   }
   cart.updatedAt = new Date().toISOString();
-  db.saveCart(cart);
+  await db.saveCart(cart);
   return buildCartSummary(cart, user);
 }
 
-export function updateCartItemQuantity(
+export async function updateCartItemQuantity(
   user: UserProfile,
   dishId: string,
   quantity: number
-): CartSummary {
-  const cart = db.getCart(user.id);
+): Promise<CartSummary> {
+  const cart = await db.getCart(user.id);
   const normalizedDishId = dishId.trim().toUpperCase();
   const idx = cart.items.findIndex((i) => i.dishId.toUpperCase() === normalizedDishId);
   if (idx === -1) {
@@ -595,11 +610,11 @@ export function updateCartItemQuantity(
     cart.restaurantName = null;
   }
   cart.updatedAt = new Date().toISOString();
-  db.saveCart(cart);
+  await db.saveCart(cart);
   return buildCartSummary(cart, user);
 }
 
-export function clearCart(user: UserProfile): CartSummary {
+export async function clearCart(user: UserProfile): Promise<CartSummary> {
   const cart: Cart = {
     userId: user.id,
     restaurantId: null,
@@ -607,12 +622,12 @@ export function clearCart(user: UserProfile): CartSummary {
     items: [],
     updatedAt: new Date().toISOString(),
   };
-  db.saveCart(cart);
+  await db.saveCart(cart);
   return buildCartSummary(cart, user);
 }
 
-export function previewOrder(user: UserProfile): OrderPreview {
-  const cart = db.getCart(user.id);
+export async function previewOrder(user: UserProfile): Promise<OrderPreview> {
+  const cart = await db.getCart(user.id);
   if (!cart.restaurantId || cart.items.length === 0) {
     throw new CommerceError("Your cart is empty. Add at least one dish before previewing.", 400, "EMPTY_CART");
   }
@@ -675,14 +690,14 @@ export function previewOrder(user: UserProfile): OrderPreview {
     consumed: false,
   };
 
-  db.savePreview(preview);
+  await db.savePreview(preview);
   return preview;
 }
 
-export function placeOrder(
+export async function placeOrder(
   user: UserProfile,
   params: { confirmationId?: string; highBudgetConfirmed?: boolean }
-): Order {
+): Promise<Order> {
   const confirmationId = params.confirmationId?.trim();
   if (!confirmationId) {
     throw new CommerceError(
@@ -692,7 +707,7 @@ export function placeOrder(
     );
   }
 
-  const preview = db.getPreview(confirmationId);
+  const preview = await db.getPreview(confirmationId);
   if (!preview) {
     throw new CommerceError(
       "Invalid confirmationId. Call preview_order first to generate a confirmation ID.",
@@ -726,7 +741,7 @@ export function placeOrder(
     );
   }
 
-  const cart = db.getCart(user.id);
+  const cart = await db.getCart(user.id);
   const currentHash = computeCartHash(cart);
   if (currentHash !== preview.cartHash) {
     throw new CommerceError(
@@ -805,20 +820,25 @@ export function placeOrder(
     ],
   };
 
-  db.markPreviewConsumed(confirmationId);
-  db.saveOrder(order);
-  clearCart(user);
-  notifyOrderSubscribers(order);
-  return order;
+  const committed = await db.commitOrderTransaction(order);
+  if (!committed) {
+    throw new CommerceError(
+      "This confirmationId has already been used to place an order.",
+      409,
+      "CONFIRMATION_ALREADY_USED"
+    );
+  }
+  notifyOrderSubscribers(committed);
+  return committed;
 }
 
-export function getUserOrders(user: UserProfile): Order[] {
-  return db.listOrdersByUser(user.id);
+export async function getUserOrders(user: UserProfile): Promise<Order[]> {
+  return await db.listOrdersByUser(user.id);
 }
 
-export function trackOrder(user: UserProfile, orderId: string): Order {
+export async function trackOrder(user: UserProfile, orderId: string): Promise<Order> {
   const normalizedOrderId = orderId.trim().toUpperCase();
-  const order = db.getOrderById(normalizedOrderId);
+  const order = await db.getOrderById(normalizedOrderId);
   if (!order) {
     throw new CommerceError(`Order "${orderId}" not found.`, 404, "ORDER_NOT_FOUND");
   }
@@ -828,8 +848,12 @@ export function trackOrder(user: UserProfile, orderId: string): Order {
   return order;
 }
 
-export function cancelOrder(user: UserProfile, orderId: string, reason?: string): Order {
-  const order = trackOrder(user, orderId);
+export async function cancelOrder(
+  user: UserProfile,
+  orderId: string,
+  reason?: string
+): Promise<Order> {
+  const order = await trackOrder(user, orderId);
   if (order.status === "CANCELLED") {
     return order;
   }
@@ -840,15 +864,15 @@ export function cancelOrder(user: UserProfile, orderId: string, reason?: string)
       "CANCELLATION_NOT_ALLOWED"
     );
   }
-  return updateOrderStatus(
+  return await updateOrderStatus(
     order,
     "CANCELLED",
     reason ? `Order cancelled: ${reason}` : STATUS_NOTES.CANCELLED
   );
 }
 
-export function advanceOrderStage(user: UserProfile, orderId: string): Order {
-  const order = trackOrder(user, orderId);
+export async function advanceOrderStage(user: UserProfile, orderId: string): Promise<Order> {
+  const order = await trackOrder(user, orderId);
   if (order.status === "CANCELLED") {
     throw new CommerceError("Cannot advance a cancelled order.", 400, "ORDER_CANCELLED");
   }
@@ -856,11 +880,13 @@ export function advanceOrderStage(user: UserProfile, orderId: string): Order {
   if (idx === -1 || idx >= ORDER_LIFECYCLE.length - 1) {
     return order;
   }
-  return updateOrderStatus(order, ORDER_LIFECYCLE[idx + 1]);
+  return await updateOrderStatus(order, ORDER_LIFECYCLE[idx + 1]);
 }
 
-export function getUserOrderMemorySummary(user: UserProfile): string {
-  const orders = db.listOrdersByUser(user.id).filter((o) => o.status !== "CANCELLED");
+export async function getUserOrderMemorySummary(user: UserProfile): Promise<string> {
+  const orders = (await db.listOrdersByUser(user.id)).filter(
+    (o) => o.status !== "CANCELLED"
+  );
   if (orders.length === 0) return "No previous orders yet.";
   const freq = new Map<string, number>();
   const rests = new Map<string, number>();

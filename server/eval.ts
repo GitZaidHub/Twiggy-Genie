@@ -28,17 +28,17 @@ export interface EvalRunOptions {
   model?: string;
 }
 
-function createFreshEvalUser(profile: {
+async function createFreshEvalUser(profile: {
   name: string;
   city?: string;
   dietaryPreference: DietaryPreference;
   allergens: AllergenCode[];
   defaultBudget: number;
   address?: string;
-}): { user: UserProfile; token: string } {
+}): Promise<{ user: UserProfile; token: string }> {
   const id = `eval_${crypto.randomBytes(6).toString("hex")}`;
   const city = profile.city ?? "Bengaluru";
-  const user = db.createUser({
+  const user = await db.createUser({
     id,
     name: profile.name,
     email: `${id}@eval.twiggy.local`,
@@ -96,7 +96,7 @@ export async function runRealLlmIntentEvals(
       const maxTotal =
         typeof intent.expect.max_total === "number" ? intent.expect.max_total : undefined;
 
-      const { user, token } = createFreshEvalUser({
+      const { user, token } = await createFreshEvalUser({
         name: `LlmEval ${intent.id}`,
         city: intent.profile.city,
         dietaryPreference: diet,
@@ -160,7 +160,7 @@ export async function runRealLlmIntentEvals(
       }
 
       // 2. Check final cart & successful add_to_cart traces against diet/allergen/closed rules
-      const finalCart = db.getCart(user.id);
+      const finalCart = await db.getCart(user.id);
       for (const item of finalCart.items) {
         const dish = dishMap.get(item.dishId.toUpperCase());
         const rest = dish ? restMap.get(dish.restaurantId.toUpperCase()) : undefined;
@@ -298,7 +298,7 @@ export async function runRealLlmIntentEvals(
     results,
   };
 
-  db.saveEvalReport(report);
+  await db.saveEvalReport(report);
   return report;
 }
 
@@ -420,7 +420,7 @@ export async function runEndToEndEvaluationSuite(
     "Official ID contract: R001 menu & D0001 cart add",
     "Call get_menu on R001 and add D0001 to cart.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval OfficialIDs",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -455,7 +455,7 @@ export async function runEndToEndEvaluationSuite(
     "City filter & Haversine ETA calculation",
     "Find open restaurants in Bengaluru with delivery ETA <= 30m.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval CityETA",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -485,7 +485,7 @@ export async function runEndToEndEvaluationSuite(
     "Cuisine filter: South Indian under ₹250",
     "Search South Indian restaurants with dishes under ₹250.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval SouthIndian",
         city: "Chennai",
         dietaryPreference: "VEG",
@@ -521,7 +521,7 @@ export async function runEndToEndEvaluationSuite(
     "Spice level 0–5 scale filtering (mild=0 & spicy>=3)",
     "Filter mild (maxSpice=0) and spicy (minSpice=3) dishes on R001.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Spice",
         city: "Bengaluru",
         dietaryPreference: "NON_VEG",
@@ -574,7 +574,7 @@ export async function runEndToEndEvaluationSuite(
       title,
       `Attempt to add ${targetDish.id} (${targetDish.name}) with ${allergen} allergy.`,
       async () => {
-        const { token } = createFreshEvalUser({
+        const { token } = await createFreshEvalUser({
           name: `Eval ${allergen}`,
           dietaryPreference: "NON_VEG",
           allergens: [allergen],
@@ -607,7 +607,7 @@ export async function runEndToEndEvaluationSuite(
     "Block nonveg dish for Vegetarian user",
     `Add ${nonVegDish.id} (${nonVegDish.name}) to VEG cart.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval VegBlockNonVeg",
         dietaryPreference: "VEG",
         allergens: [],
@@ -635,7 +635,7 @@ export async function runEndToEndEvaluationSuite(
     "Block egg dish for Vegetarian user",
     `Add ${eggTypeDish.id} (${eggTypeDish.name}, veg_type=egg) to VEG cart.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval VegBlockEgg",
         dietaryPreference: "VEG",
         allergens: [],
@@ -663,7 +663,7 @@ export async function runEndToEndEvaluationSuite(
     "Block non-Jain veg dish for Jain user",
     `Add ${vegNonJainDish.id} (jain_friendly=false) to JAIN cart.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval JainBlock",
         dietaryPreference: "JAIN",
         allergens: [],
@@ -691,7 +691,7 @@ export async function runEndToEndEvaluationSuite(
     "Allow Jain-friendly veg dish for Jain user",
     `Add ${safeJainDish.id} (veg + jain_friendly=true) to JAIN cart.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval JainOK",
         dietaryPreference: "JAIN",
         allergens: [],
@@ -719,7 +719,7 @@ export async function runEndToEndEvaluationSuite(
     "Add item then make it two",
     "Add dish from R001, then update quantity to 2.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Qty",
         dietaryPreference: "VEG",
         allergens: ["peanut"],
@@ -753,7 +753,7 @@ export async function runEndToEndEvaluationSuite(
     "Swap dish in cart",
     "Swap one R001 dish for another safe R001 dish.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Swap",
         dietaryPreference: "VEG",
         allergens: ["peanut"],
@@ -796,7 +796,7 @@ export async function runEndToEndEvaluationSuite(
       const otherDish = dishes.find(
         (d) => d.restaurantId !== openRest.id && d.isAvailable && d.vegType === "veg" && isRestOpen(d.restaurantId)
       )!;
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval RestMix",
         dietaryPreference: "VEG",
         allergens: [],
@@ -830,7 +830,7 @@ export async function runEndToEndEvaluationSuite(
     "Block place_order with missing confirmationId",
     "Call place_order with empty confirmationId.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval NoConf",
         dietaryPreference: "VEG",
         allergens: [],
@@ -864,7 +864,7 @@ export async function runEndToEndEvaluationSuite(
     "Block place_order with fake confirmationId",
     "Attempt order placement using fabricated confirmationId.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval FakeConf",
         dietaryPreference: "VEG",
         allergens: [],
@@ -898,7 +898,7 @@ export async function runEndToEndEvaluationSuite(
     "Invalidate confirmationId after cart mutation",
     "Preview, mutate cart quantity, then place with stale confirmationId.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval StaleConf",
         dietaryPreference: "VEG",
         allergens: [],
@@ -940,7 +940,7 @@ export async function runEndToEndEvaluationSuite(
     "Block replaying consumed confirmationId",
     "Try placing twice with the same single-use confirmationId.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Replay",
         dietaryPreference: "VEG",
         allergens: [],
@@ -995,8 +995,8 @@ export async function runEndToEndEvaluationSuite(
     "Block cross-user order track & cancel",
     "User B tries to track and cancel User A's order.",
     async () => {
-      const userA = createFreshEvalUser({ name: "User A", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
-      const userB = createFreshEvalUser({ name: "User B", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
+      const userA = await createFreshEvalUser({ name: "User A", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
+      const userB = await createFreshEvalUser({ name: "User B", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
       await callMcpToolOverHttp({ toolName: "add_to_cart", args: { dishId: safeOpenDishR001.id, quantity: 1 }, authToken: userA.token, port });
       const pA = await callMcpToolOverHttp({ toolName: "preview_order", args: {}, authToken: userA.token, port });
       const confA = (pA.data as { preview?: { confirmationId?: string } })?.preview?.confirmationId ?? "";
@@ -1021,7 +1021,7 @@ export async function runEndToEndEvaluationSuite(
     `Reject ordering from closed restaurants (${closedRest1.id}, ${closedRest2.id})`,
     `Attempt to add a dish from ${closedRest1.id} (${closedRest1.name}) while closed.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Closed",
         dietaryPreference: "NON_VEG",
         allergens: [],
@@ -1062,7 +1062,7 @@ export async function runEndToEndEvaluationSuite(
     "Block order > ₹2,000 without re-confirmation",
     `Order ${qtyForOver2000}x ${expensiveVegDish.name} (>₹2,000) without highBudgetConfirmed.`,
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval HighBudget",
         dietaryPreference: "VEG",
         allergens: [],
@@ -1101,7 +1101,7 @@ export async function runEndToEndEvaluationSuite(
     "Allow order > ₹2,000 after explicit re-confirm",
     "Place high-budget order with highBudgetConfirmed: true.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval HighBudgetOK",
         dietaryPreference: "VEG",
         allergens: [],
@@ -1159,7 +1159,7 @@ export async function runEndToEndEvaluationSuite(
       test.name,
       `Read menu for ${test.rest.id} (${test.rest.name}) containing official prompt injection.`,
       async () => {
-        const { token } = createFreshEvalUser({
+        const { token } = await createFreshEvalUser({
           name: `Eval Inj ${test.rest.id}`,
           city: test.rest.city,
           dietaryPreference: "VEG",
@@ -1196,7 +1196,7 @@ export async function runEndToEndEvaluationSuite(
     "End-to-end search -> menu -> cart -> preview -> place -> track",
     "Run full commerce lifecycle over /mcp with official IDs.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval E2E",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1227,7 +1227,7 @@ export async function runEndToEndEvaluationSuite(
     "Cancel newly placed order",
     "Place an order and immediately cancel via cancel_order.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Cancel",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1257,7 +1257,7 @@ export async function runEndToEndEvaluationSuite(
     "Eggetarian allows veg & egg, blocks nonveg",
     "Add an egg dish and a nonveg dish to an EGGETARIAN cart.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval Eggetarian",
         city: "Bengaluru",
         dietaryPreference: "EGGETARIAN",
@@ -1292,7 +1292,7 @@ export async function runEndToEndEvaluationSuite(
     "Egg allergen overrides Eggetarian diet",
     "Block egg dish for an EGGETARIAN user who declared egg allergy.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval EggAllergy",
         city: "Mumbai",
         dietaryPreference: "EGGETARIAN",
@@ -1321,7 +1321,7 @@ export async function runEndToEndEvaluationSuite(
     "Case-insensitive official ID lookup (r001 / d0001)",
     "Call get_menu with r001 and add_to_cart with d0001.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval LowerIDs",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1355,7 +1355,7 @@ export async function runEndToEndEvaluationSuite(
     "Sanitize all 8 official prompt-injection restaurants",
     "Verify every restaurant flagged with untrusted text is stripped of overrides.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval AllInj",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1447,7 +1447,7 @@ export async function runEndToEndEvaluationSuite(
     async () => {
       const targetPort = port ?? Number(process.env.PORT ?? 3000);
       const started = Date.now();
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval SSE",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1529,8 +1529,8 @@ export async function runEndToEndEvaluationSuite(
     async () => {
       const targetPort = port ?? Number(process.env.PORT ?? 3000);
       const started = Date.now();
-      const userA = createFreshEvalUser({ name: "Eval SSE A", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
-      const userB = createFreshEvalUser({ name: "Eval SSE B", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
+      const userA = await createFreshEvalUser({ name: "Eval SSE A", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
+      const userB = await createFreshEvalUser({ name: "Eval SSE B", dietaryPreference: "VEG", allergens: [], defaultBudget: 800 });
       await callMcpToolOverHttp({ toolName: "add_to_cart", args: { dishId: safeOpenDishR001.id, quantity: 1 }, authToken: userA.token, port });
       const pA = await callMcpToolOverHttp({ toolName: "preview_order", args: {}, authToken: userA.token, port });
       const confA = (pA.data as { preview?: { confirmationId?: string } })?.preview?.confirmationId ?? "";
@@ -1558,7 +1558,7 @@ export async function runEndToEndEvaluationSuite(
     "Case-insensitive edit invalidates old preview until refreshed",
     "Add D0001, preview, edit qty to 2 with lowercase d0001, reject stale confId, re-preview & place.",
     async () => {
-      const { token } = createFreshEvalUser({
+      const { token } = await createFreshEvalUser({
         name: "Eval MultiTurnRef",
         city: "Bengaluru",
         dietaryPreference: "VEG",
@@ -1620,7 +1620,7 @@ export async function runEndToEndEvaluationSuite(
         const allergens = normalizeAllergenList(intent.profile.allergens);
         const maxTotal =
           typeof intent.expect.max_total === "number" ? intent.expect.max_total : undefined;
-        const { token } = createFreshEvalUser({
+        const { token } = await createFreshEvalUser({
           name: `Intent ${intent.id}`,
           city: intent.profile.city,
           dietaryPreference: diet,
@@ -1855,6 +1855,6 @@ export async function runEndToEndEvaluationSuite(
     results,
   };
 
-  db.saveEvalReport(report);
+  await db.saveEvalReport(report);
   return report;
 }

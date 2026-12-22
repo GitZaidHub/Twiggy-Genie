@@ -72,6 +72,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  exchangeFirebaseToken: (idToken: string) =>
+    request<{ token: string; mcpToken: string; user: UserProfile; cart: CartSummary }>(
+      "/api/auth/firebase",
+      { method: "POST" },
+      idToken
+    ),
+
   mintGuestToken: (payload?: {
     name?: string;
     city?: string;

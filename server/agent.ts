@@ -41,7 +41,7 @@ export type AgentStreamEvent =
   | { type: "tool_start"; id: string; toolName: string; args: Record<string, unknown> }
   | { type: "tool_result"; trace: ToolTrace }
   | { type: "text_delta"; text: string }
-  | { type: "cart_updated"; cart: ReturnType<typeof getCartSummary> }
+  | { type: "cart_updated"; cart: Awaited<ReturnType<typeof getCartSummary>> }
   | { type: "preview_created"; preview: OrderPreview }
   | { type: "order_placed"; order: Order }
   | {
@@ -204,7 +204,7 @@ async function executeMcpToolAndEmit(params: {
       if (payload.cart) {
         emit({
           type: "cart_updated",
-          cart: payload.cart as ReturnType<typeof getCartSummary>,
+          cart: payload.cart as Awaited<ReturnType<typeof getCartSummary>>,
         });
       }
     } else if (toolName === "preview_order" && payload.preview) {
@@ -219,7 +219,7 @@ async function executeMcpToolAndEmit(params: {
       });
       emit({
         type: "cart_updated",
-        cart: getCartSummary(user),
+        cart: await getCartSummary(user),
       });
     }
   }
@@ -268,7 +268,7 @@ export async function runGenieAgentStream(params: {
     return;
   }
 
-  const orderMemory = getUserOrderMemorySummary(user);
+  const orderMemory = await getUserOrderMemorySummary(user);
   const systemInstruction = buildSystemInstruction(user, orderMemory);
 
   const boundedHistory = history.slice(-10);

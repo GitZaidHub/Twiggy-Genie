@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { z } from "zod";
 import {
+  extractBearerToken,
   hashPassword,
   issueToken,
   requireAuth,
@@ -12,6 +13,7 @@ import {
   verifyPassword,
   type AuthenticatedRequest,
 } from "./server/auth.js";
+import { adminAuth } from "./src/lib/firebase-admin.ts";
 import { runGenieAgentStream, type AgentHistoryTurn } from "./server/agent.js";
 import {
   addToCart,
@@ -144,16 +146,41 @@ app.get("/api/llm/providers", async (_req, res) => {
 // =========================================================================
 // Authentication & Profile (M1)
 // =========================================================================
-app.post("/api/auth/signup", (req, res) => {
+app.post("/api/auth/firebase", async (req, res) => {
+  try {
+    const idToken = extractBearerToken(req);
+    if (!idToken) {
+      return res.status(401).json({ error: "Missing Firebase ID token." });
+    }
+    let decoded;
+    try {
+      decoded = await adminAuth.verifyIdToken(idToken);
+    } catch {
+      return res.status(401).json({ error: "Invalid or expired Firebase ID token." });
+    }
+    const user = await db.upsertFirebaseUser({
+      firebaseUid: decoded.uid,
+      email: decoded.email ?? `${decoded.uid}@firebase.twiggy.local`,
+      name: decoded.name ?? undefined,
+    });
+    const mcpToken = issueToken(user);
+    const cart = await getCartSummary(user);
+    return res.json({ user, token: mcpToken, mcpToken, cart });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.post("/api/auth/signup", async (req, res) => {
   try {
     const input = SignupSchema.parse(req.body);
-    const existing = db.getStoredUserByEmail(input.email);
+    const existing = await db.getStoredUserByEmail(input.email);
     if (existing) {
       return res.status(409).json({ error: "An account with this email already exists." });
     }
     const { passwordHash, passwordSalt } = hashPassword(input.password);
     const city = input.city?.trim() || "Bengaluru";
-    const user = db.createUser({
+    const user = await db.createUser({
       id: `usr_${crypto.randomBytes(8).toString("hex")}`,
       name: input.name.trim(),
       email: input.email.trim().toLowerCase(),
@@ -173,18 +200,23 @@ app.post("/api/auth/signup", (req, res) => {
   }
 });
 
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   try {
     const input = LoginSchema.parse(req.body);
-    const stored = db.getStoredUserByEmail(input.email);
+    const stored = await db.getStoredUserByEmail(input.email);
     if (!stored || stored.isEvalUser) {
       return res.status(401).json({ error: "Invalid email or password." });
+    }
+    if (stored.passwordHash === "oauth-no-password") {
+      return res.status(401).json({
+        error: "This account uses Google Sign-In. Please click Continue with Google.",
+      });
     }
     const valid = verifyPassword(input.password, stored.passwordSalt, stored.passwordHash);
     if (!valid) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
-    const user = db.getUserById(stored.id)!;
+    const user = (await db.getUserById(stored.id))!;
     const token = issueToken(user);
     return res.json({ token, user });
   } catch (err) {
@@ -192,14 +224,29 @@ app.post("/api/auth/login", (req, res) => {
   }
 });
 
-app.get("/api/auth/me", requireAuth, (req: AuthenticatedRequest, res) => {
-  return res.json({
-    user: req.user,
-    cart: getCartSummary(req.user!),
-  });
+app.get("/api/auth/me", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const cart = await getCartSummary(req.user!);
+    return res.json({ user: req.user, cart });
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-app.patch("/api/profile", requireAuth, (req: AuthenticatedRequest, res) => {
+app.get("/api/mcp/token", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const token = issueToken(req.user!);
+    return res.json({
+      token,
+      bearerHeader: `Bearer ${token}`,
+      user: req.user,
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+app.patch("/api/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const raw = ProfileUpdateSchema.parse(req.body);
     const updates: {
@@ -223,13 +270,14 @@ app.patch("/api/profile", requireAuth, (req: AuthenticatedRequest, res) => {
       updates.defaultBudget = raw.defaultBudget ?? raw.budget;
     }
 
-    const updated = db.updateUserProfile(req.user!.id, updates);
+    const updated = await db.updateUserProfile(req.user!.id, updates);
     if (!updated) {
       return res.status(404).json({ error: "User not found." });
     }
+    const cart = await getCartSummary(updated);
     return res.json({
       user: updated,
-      cart: getCartSummary(updated),
+      cart,
     });
   } catch (err) {
     return handleError(res, err);
@@ -238,12 +286,12 @@ app.patch("/api/profile", requireAuth, (req: AuthenticatedRequest, res) => {
 
 // Required Challenge Evaluation Token Endpoint:
 // Accepts a JSON profile, creates a fresh isolated user, returns a usable Bearer token.
-app.post("/api/eval/token", (req, res) => {
+app.post("/api/eval/token", async (req, res) => {
   try {
     const input = EvalTokenSchema.parse(req.body ?? {});
     const id = `eval_${crypto.randomBytes(6).toString("hex")}`;
     const city = input.city?.trim() || "Bengaluru";
-    const user = db.createUser({
+    const user = await db.createUser({
       id,
       name: input.name?.trim() || "Guest Diner",
       email: input.email?.trim().toLowerCase() || `${id}@guest.twiggy.local`,
@@ -271,9 +319,9 @@ app.post("/api/eval/token", (req, res) => {
 // =========================================================================
 // Twiggy Commerce API (M2)
 // =========================================================================
-app.get("/api/restaurants", (req, res) => {
+app.get("/api/restaurants", async (req, res) => {
   try {
-    const user = resolveUserFromRequest(req);
+    const user = await resolveUserFromRequest(req);
     const q = req.query;
     const result = searchRestaurants(
       {
@@ -300,9 +348,9 @@ app.get("/api/restaurants", (req, res) => {
   }
 });
 
-app.get("/api/restaurants/:id/menu", (req, res) => {
+app.get("/api/restaurants/:id/menu", async (req, res) => {
   try {
-    const user = resolveUserFromRequest(req);
+    const user = await resolveUserFromRequest(req);
     const q = req.query;
     const result = getRestaurantMenu(
       req.params.id,
@@ -350,11 +398,15 @@ app.get("/api/dishes/search", requireAuth, (req: AuthenticatedRequest, res) => {
   }
 });
 
-app.get("/api/cart", requireAuth, (req: AuthenticatedRequest, res) => {
-  return res.json({ cart: getCartSummary(req.user!) });
+app.get("/api/cart", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    return res.json({ cart: await getCartSummary(req.user!) });
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-app.post("/api/cart/items", requireAuth, (req: AuthenticatedRequest, res) => {
+app.post("/api/cart/items", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const schema = z.object({
       dishId: z.string().min(1),
@@ -362,85 +414,102 @@ app.post("/api/cart/items", requireAuth, (req: AuthenticatedRequest, res) => {
       confirmSwitchRestaurant: z.boolean().optional(),
     });
     const input = schema.parse(req.body);
-    const cart = addToCart(req.user!, input);
+    const cart = await addToCart(req.user!, input);
     return res.json({ cart });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.patch("/api/cart/items/:dishId", requireAuth, (req: AuthenticatedRequest, res) => {
+app.patch("/api/cart/items/:dishId", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const schema = z.object({
       quantity: z.number().int().min(0).max(20),
     });
     const input = schema.parse(req.body);
-    const cart = updateCartItemQuantity(req.user!, String(req.params.dishId), input.quantity);
+    const cart = await updateCartItemQuantity(
+      req.user!,
+      String(req.params.dishId),
+      input.quantity
+    );
     return res.json({ cart });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.delete("/api/cart/items/:dishId", requireAuth, (req: AuthenticatedRequest, res) => {
+app.delete("/api/cart/items/:dishId", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const cart = updateCartItemQuantity(req.user!, String(req.params.dishId), 0);
+    const cart = await updateCartItemQuantity(req.user!, String(req.params.dishId), 0);
     return res.json({ cart });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.delete("/api/cart", requireAuth, (req: AuthenticatedRequest, res) => {
-  return res.json({ cart: clearCart(req.user!) });
+app.delete("/api/cart", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    return res.json({ cart: await clearCart(req.user!) });
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-app.post("/api/orders/preview", requireAuth, (req: AuthenticatedRequest, res) => {
+app.post("/api/orders/preview", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const preview = previewOrder(req.user!);
+    const preview = await previewOrder(req.user!);
     return res.json({ preview });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.post("/api/orders", requireAuth, (req: AuthenticatedRequest, res) => {
+app.post("/api/orders", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const schema = z.object({
       confirmationId: z.string().min(1),
       highBudgetConfirmed: z.boolean().optional(),
     });
     const input = schema.parse(req.body);
-    const order = placeOrder(req.user!, input);
-    return res.status(201).json({ order, cart: getCartSummary(req.user!) });
+    const order = await placeOrder(req.user!, input);
+    return res.status(201).json({ order, cart: await getCartSummary(req.user!) });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.get("/api/orders", requireAuth, (req: AuthenticatedRequest, res) => {
-  return res.json({ orders: getUserOrders(req.user!) });
+app.get("/api/orders", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    return res.json({ orders: await getUserOrders(req.user!) });
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-app.get("/api/orders/:id", requireAuth, (req: AuthenticatedRequest, res) => {
+app.get("/api/orders/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const order = trackOrder(req.user!, String(req.params.id));
+    const order = await trackOrder(req.user!, String(req.params.id));
     return res.json({ order });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.get("/api/orders/:id/stream", (req, res) => {
+app.get("/api/orders/:id/stream", async (req, res) => {
   // Keep auth strictly via Bearer header check (never place JWT in query strings)
-  const user = resolveUserFromRequest(req);
+  let user;
+  try {
+    user = await resolveUserFromRequest(req);
+  } catch (err) {
+    return handleError(res, err);
+  }
   if (!user) {
     return res.status(401).json({ error: "Unauthorized." });
   }
   const orderId = String(req.params.id).trim().toUpperCase();
   let order;
   try {
-    order = trackOrder(user, orderId);
+    order = await trackOrder(user, orderId);
   } catch (err) {
     return handleError(res, err);
   }
@@ -490,19 +559,19 @@ app.get("/api/orders/:id/stream", (req, res) => {
   sendOrderEvent(order);
 });
 
-app.post("/api/orders/:id/cancel", requireAuth, (req: AuthenticatedRequest, res) => {
+app.post("/api/orders/:id/cancel", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const reason = typeof req.body?.reason === "string" ? req.body.reason : undefined;
-    const order = cancelOrder(req.user!, String(req.params.id), reason);
+    const order = await cancelOrder(req.user!, String(req.params.id), reason);
     return res.json({ order });
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-app.post("/api/orders/:id/advance", requireAuth, (req: AuthenticatedRequest, res) => {
+app.post("/api/orders/:id/advance", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const order = advanceOrderStage(req.user!, String(req.params.id));
+    const order = await advanceOrderStage(req.user!, String(req.params.id));
     return res.json({ order });
   } catch (err) {
     return handleError(res, err);
@@ -606,8 +675,12 @@ app.post("/api/genie/chat", requireAuth, async (req: AuthenticatedRequest, res) 
 // =========================================================================
 // Evaluation Suite Endpoints (M6)
 // =========================================================================
-app.get("/api/eval/reports", (_req, res) => {
-  res.json({ reports: db.getLatestEvalReports() });
+app.get("/api/eval/reports", async (_req, res) => {
+  try {
+    res.json({ reports: await db.getLatestEvalReports() });
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
 app.post("/api/eval/run", async (req, res) => {

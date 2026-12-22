@@ -8,6 +8,7 @@ import { LiveOrderCard } from "./components/LiveOrderCard";
 import { McpView } from "./components/McpView";
 import { OrdersView } from "./components/OrdersView";
 import { ToolTraceCard } from "./components/ToolTraceCard";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   api,
   dietaryLabel,
@@ -16,6 +17,7 @@ import {
   streamGenieChat,
   streamOrderStatus,
 } from "./lib/api";
+import { auth, logOutFirebase } from "./lib/firebase";
 import type {
   CartSummary,
   ChatMessage,
@@ -79,7 +81,7 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   }, []);
 
-  // Load dataset metadata, available LLM providers, and initialize a fresh isolated guest diner session in memory
+  // Load dataset metadata, available LLM providers, and restore Firebase session (or mint an isolated guest session)
   useEffect(() => {
     api.getStats().then(setStats).catch(() => {});
     api
@@ -91,22 +93,43 @@ export default function App() {
       })
       .catch(() => {});
 
-    api
-      .mintGuestToken({
-        name: "Guest Diner",
-        city: "Bengaluru",
-        address: "42 Indiranagar 100ft Road, Bengaluru",
-        dietaryPreference: "VEG",
-        allergens: ["peanut"],
-        defaultBudget: 400,
-      })
-      .then((res) => {
-        setToken(res.token);
-        setUser(res.user);
-      })
-      .catch(() => {
-        // User can sign in manually
-      });
+    let initialized = false;
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        try {
+          const idToken = await fbUser.getIdToken();
+          const res = await api.exchangeFirebaseToken(idToken);
+          initialized = true;
+          setToken(res.token);
+          setUser(res.user);
+          setCart(res.cart);
+          return;
+        } catch {
+          // Fall through to guest session below
+        }
+      }
+      if (!initialized) {
+        initialized = true;
+        api
+          .mintGuestToken({
+            name: "Guest Diner",
+            city: "Bengaluru",
+            address: "42 Indiranagar 100ft Road, Bengaluru",
+            dietaryPreference: "VEG",
+            allergens: ["peanut"],
+            defaultBudget: 400,
+          })
+          .then((res) => {
+            setToken(res.token);
+            setUser(res.user);
+          })
+          .catch(() => {
+            // User can sign in manually
+          });
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const refreshCart = useCallback(async (authToken: string) => {
@@ -223,6 +246,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    void logOutFirebase().catch(() => {});
     setToken(null);
     setUser(null);
     setCart(null);
