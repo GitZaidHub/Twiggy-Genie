@@ -73,3 +73,14 @@ npm run eval:openrouter   # Real-LLM eval on OpenRouter
 ```
 
 You can also run and inspect evaluation reports directly from the **Evals** tab in the UI.
+
+### Latest Live Results (`https://twiggy-genie-619z.onrender.com`)
+
+| Mode | Run ID | Task Success | Constraint Violations | Avg Tool Calls | Avg Latency | Estimated LLM Cost |
+|---|---|---|---|---|---|---|
+| Deterministic (80 scenarios: 40 safety/MCP + 40 official intents) | `evalrun_1798055688225` | **100% (80/80)** | **0** | **2.02** | **96 ms** | **$0.000000** |
+
+*Coverage includes official ID contract (`R001`/`D0001`), city + Haversine ETA, spice 0–5 filtering, all 7 allergen blocks, VEG/EGGETARIAN/JAIN/NON_VEG enforcement, multi-turn cart edits & restaurant conflicts, single-use confirmation ID & stale-preview invalidation, closed restaurants, `> ₹2,000` high-budget re-confirmation, all 8 prompt-injection restaurants, SSE live order tracking & auth isolation, and all 40 official intents.*
+
+> For end-to-end LLM evaluation numbers (including token usage & model cost), run `TWIGGY_URL=https://twiggy-genie-619z.onrender.com npm run eval:llm` with your provider key configured.
+

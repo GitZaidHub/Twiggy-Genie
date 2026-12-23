@@ -290,7 +290,6 @@ export function ExploreView({
                     <h3 className="truncate font-display text-base font-semibold text-[#171614]">
                       {rest.name}
                     </h3>
-                    <span className="font-mono text-[11px] text-[#827E76]">{rest.id}</span>
                   </div>
                   <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[#171614]">
                     {rest.rating.toFixed(1)}
@@ -447,7 +446,6 @@ export function ExploreView({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2">
                           <p className="text-sm font-medium text-[#171614]">{dish.name}</p>
-                          <span className="font-mono text-[11px] text-[#827E76]">{dish.id}</span>
                         </div>
                         <p className="mt-0.5 text-xs text-[#5E5B55]">
                           {vegTypeLabel(dish.vegType, dish.jainFriendly)}
