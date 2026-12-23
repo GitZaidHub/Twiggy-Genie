@@ -71,18 +71,18 @@ export function OrdersView({
 
   if (orders.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="animate-fade-up space-y-6">
         {groupSection}
-        <div className="rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-12 text-center">
+        <div className="rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-12 text-center shadow-[0_2px_14px_-6px_rgba(23,22,20,0.06)]">
           <h2 className="font-display text-xl font-semibold text-[#171614]">No orders yet</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-[#5E5B55]">
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#5E5B55]">
             Once you preview and confirm an order through Genie or Explore, live lifecycle
             tracking appears here.
           </p>
           <button
             type="button"
             onClick={onBrowseExplore}
-            className="mt-5 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#BE3B15]"
+            className="mt-5 rounded-lg bg-[#D9481E] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#BE3B15]"
           >
             Explore Menus
           </button>

@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, CloudSun, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  CloudSun,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { AuthModal } from "./components/AuthModal";
 import { CartPanel } from "./components/CartPanel";
 import { EvalsView } from "./components/EvalsView";
@@ -644,12 +653,12 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#171614]">
       {/* Strictly 3-zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 border-b border-[#E4E1D9] bg-[#F8F7F4]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b border-[#E4E1D9]/90 bg-[#F8F7F4]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-8 px-5 lg:px-8">
           <button
             type="button"
             onClick={() => setTab("genie")}
-            className="font-display text-lg font-bold tracking-tight text-[#171614] whitespace-nowrap shrink-0"
+            className="font-display text-lg font-bold tracking-tight text-[#171614] whitespace-nowrap shrink-0 transition-colors hover:text-[#D9481E]"
           >
             Twiggy Genie
           </button>
@@ -689,27 +698,44 @@ export default function App() {
             <section className="flex min-h-[calc(100vh-10rem)] flex-col lg:col-span-8">
               {messages.length === 0 ? (
                 <div className="flex flex-1 flex-col justify-between gap-6">
-                  <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-white md:grid-cols-12">
-                    <div className="flex flex-col justify-center p-7 md:col-span-7">
-                      <p className="text-xs font-medium text-[#5E5B55]">
+                  <div className="animate-fade-up grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-white shadow-[0_2px_18px_-6px_rgba(23,22,20,0.08)] md:grid-cols-12">
+                    <div className="flex flex-col justify-center p-7 lg:p-8 md:col-span-7">
+                      <p className="text-xs font-medium text-[#5E5B55] tabular-nums">
                         {stats
-                          ? `${stats.totalRestaurants} restaurants · ${stats.totalDishes.toLocaleString("en-IN")} dishes · ${Object.keys(stats.byCity ?? {}).length || 6} cities · ${stats.totalIntents ?? 40} intents`
-                          : "Shared MCP food ordering"}
+                          ? `${stats.totalRestaurants} restaurants · ${stats.totalDishes.toLocaleString("en-IN")} dishes · ${Object.keys(stats.byCity ?? {}).length || 6} cities`
+                          : "Authenticated MCP food ordering"}
                       </p>
-                      <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-[#171614] text-balance">
+                      <h1 className="mt-3 font-display text-[clamp(1.75rem,3vw,2.4rem)] font-semibold leading-[1.1] tracking-tight text-[#171614] text-balance">
                         Tell Genie what you&apos;re craving.
                       </h1>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#5E5B55]">
-                        Order in English or Hinglish. Every dietary preference, allergen
-                        block, and confirmation step runs over the authenticated{" "}
-                        <code className="rounded bg-[#F1EFE9] px-1 py-0.5 font-mono text-xs text-[#171614]">
+                      <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5E5B55]">
+                        Order in English or Hinglish by text or voice. Every diet rule,
+                        allergen block, and confirmation step runs safely on{" "}
+                        <code className="rounded bg-[#F1EFE9] px-1.5 py-0.5 font-mono text-xs text-[#171614]">
                           /mcp
-                        </code>{" "}
-                        server.
+                        </code>
+                        .
                       </p>
+                      <div className="mt-5 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={toggleVoiceInput}
+                          className="flex items-center gap-2 rounded-lg bg-[#D9481E] px-4 py-2.5 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#BE3B15]"
+                        >
+                          <Mic className="h-3.5 w-3.5" />
+                          <span>Order by voice</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTab("explore")}
+                          className="rounded-lg border border-[#E4E1D9] bg-[#F8F7F4] px-4 py-2.5 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#171614] hover:bg-white"
+                        >
+                          Browse menus
+                        </button>
+                      </div>
                       {user && (
-                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#5E5B55]">
-                          <span>Profile: {dietaryLabel(user.dietaryPreference)}</span>
+                        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#F1EFE9] pt-3.5 text-xs text-[#5E5B55]">
+                          <span>{dietaryLabel(user.dietaryPreference)}</span>
                           <span aria-hidden="true">·</span>
                           <span>
                             {user.allergens.length > 0
@@ -723,19 +749,23 @@ export default function App() {
                         </div>
                       )}
                     </div>
-                    <div className="min-h-[190px] bg-[#E4E1D9] md:col-span-5">
+                    <div className="relative min-h-[210px] bg-gradient-to-br from-[#2B2621] to-[#171614] md:col-span-5">
                       <img
                         src={HERO_IMAGE}
                         alt="Editorial spread of paneer tikka, saffron biryani, garlic naan, and mint chutney"
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover"
                       />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                      <p className="pointer-events-none absolute right-4 bottom-3.5 left-4 text-[11px] font-medium text-white/95">
+                        Live order tracking · Guardrail-verified checkout
+                      </p>
                     </div>
                   </div>
 
                   <div>
-                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5B55]">
-                      <span className="font-medium">Suggested for you</span>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5E5B55]">
+                      <span className="font-semibold text-[#171614]">Suggested for you</span>
                       {suggestions && (
                         <span className="flex items-center gap-1.5 text-[11px]">
                           <CloudSun className="h-3.5 w-3.5 text-[#D9481E]" />
@@ -748,7 +778,7 @@ export default function App() {
                         </span>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {(suggestions?.suggestions ??
                         STARTER_PROMPTS.map((prompt) => ({ prompt, tag: "Quick start" }))
                       ).map((item) => (
@@ -756,12 +786,15 @@ export default function App() {
                           key={item.prompt}
                           type="button"
                           onClick={() => void sendMessage(item.prompt)}
-                          className="rounded-xl border border-[#E4E1D9] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#171614] transition-colors hover:border-[#D9481E] hover:bg-[#FDF1EC]"
+                          className="group flex items-start justify-between gap-3 rounded-xl border border-[#E4E1D9] bg-white px-4 py-3.5 text-left text-xs leading-relaxed text-[#171614] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D9481E] hover:bg-[#FDF1EC]/60 hover:shadow-[0_8px_20px_-12px_rgba(217,72,30,0.28)]"
                         >
-                          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#D9481E]">
-                            {item.tag}
-                          </span>
-                          <span>{item.prompt}</span>
+                          <div className="min-w-0">
+                            <span className="mb-1 block text-[11px] font-semibold text-[#D9481E]">
+                              {item.tag}
+                            </span>
+                            <span className="text-[#171614]">{item.prompt}</span>
+                          </div>
+                          <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#827E76] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#D9481E]" />
                         </button>
                       ))}
                     </div>
@@ -769,18 +802,43 @@ export default function App() {
                 </div>
               ) : (
                 <div className="flex-1 space-y-5 overflow-y-auto pb-4">
+                  <div className="flex items-center justify-between border-b border-[#E4E1D9]/80 pb-2.5 text-xs text-[#5E5B55]">
+                    <span className="tabular-nums">
+                      Conversation · {messages.length} {messages.length === 1 ? "message" : "messages"}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={streaming}
+                      onClick={() => {
+                        setMessages([]);
+                        setPreview(null);
+                      }}
+                      className="flex items-center gap-1.5 font-medium text-[#5E5B55] transition-colors hover:text-[#D9481E] disabled:opacity-40"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>New chat</span>
+                    </button>
+                  </div>
                   {messages.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`flex ${
+                      className={`animate-fade-up flex items-start gap-2.5 ${
                         msg.role === "user" ? "justify-end" : "justify-start"
                       }`}
                     >
+                      {msg.role === "assistant" && (
+                        <div
+                          className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#171614] font-display text-xs font-bold text-white"
+                          aria-hidden="true"
+                        >
+                          G
+                        </div>
+                      )}
                       <div
                         className={
                           msg.role === "user"
-                            ? "max-w-[82%] rounded-2xl bg-[#171614] px-4 py-3 text-sm leading-relaxed text-white"
-                            : "w-full max-w-[92%] rounded-2xl border border-[#E4E1D9] bg-white px-5 py-4 text-sm leading-relaxed text-[#171614]"
+                            ? "max-w-[82%] rounded-2xl rounded-tr-sm bg-[#171614] px-4 py-3 text-sm leading-relaxed text-white shadow-sm"
+                            : "w-full max-w-[90%] rounded-2xl rounded-tl-sm border border-[#E4E1D9] bg-white px-5 py-4 text-sm leading-relaxed text-[#171614] shadow-[0_2px_10px_-6px_rgba(23,22,20,0.08)]"
                         }
                       >
                         {msg.role === "assistant" && msg.traces.length > 0 && (
@@ -977,7 +1035,7 @@ export default function App() {
                   e.preventDefault();
                   void sendMessage();
                 }}
-                className="sticky bottom-4 mt-2 flex items-end gap-2 rounded-2xl border border-[#E4E1D9] bg-white p-2 shadow-sm"
+                className="sticky bottom-4 mt-2 flex items-end gap-2 rounded-2xl border border-[#E4E1D9] bg-white p-2 shadow-[0_8px_24px_-12px_rgba(23,22,20,0.16)] transition-shadow focus-within:border-[#D9481E] focus-within:ring-2 focus-within:ring-[#D9481E]/12"
               >
                 <button
                   type="button"
@@ -1058,6 +1116,7 @@ export default function App() {
                 onCancelPreview={() => setPreview(null)}
                 onEditProfile={() => setAuthOpen(true)}
                 onStartGroupOrder={() => void handleStartGroupOrder()}
+                onBrowseExplore={() => setTab("explore")}
               />
             </div>
           </div>

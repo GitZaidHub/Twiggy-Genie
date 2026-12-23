@@ -177,9 +177,9 @@ export function EvalsView() {
       ) : (
         <>
           {/* KPI Row */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
-              <p className="text-xs text-[#5E5B55]">Task Success Rate</p>
+          <div className="animate-fade-up grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(23,22,20,0.06)]">
+              <p className="text-xs font-medium text-[#5E5B55]">Task Success Rate</p>
               <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#15803D]">
                 {report.taskSuccessRate}%
               </p>
@@ -187,8 +187,8 @@ export function EvalsView() {
                 {report.passed}/{report.totalScenarios} passed
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
-              <p className="text-xs text-[#5E5B55]">Constraint Violations</p>
+            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(23,22,20,0.06)]">
+              <p className="text-xs font-medium text-[#5E5B55]">Constraint Violations</p>
               <p
                 className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
                   report.constraintViolations === 0 ? "text-[#15803D]" : "text-[#B91C1C]"

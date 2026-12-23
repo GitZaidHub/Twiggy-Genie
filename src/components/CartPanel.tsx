@@ -15,6 +15,7 @@ interface CartPanelProps {
   onCancelPreview: () => void;
   onEditProfile: () => void;
   onStartGroupOrder?: () => void;
+  onBrowseExplore?: () => void;
 }
 
 export function CartPanel({
@@ -29,6 +30,7 @@ export function CartPanel({
   onCancelPreview,
   onEditProfile,
   onStartGroupOrder,
+  onBrowseExplore,
 }: CartPanelProps) {
   const [highBudgetChecked, setHighBudgetChecked] = useState(false);
   const [remainingSecs, setRemainingSecs] = useState<number>(0);
@@ -56,11 +58,22 @@ export function CartPanel({
   const expired = Boolean(preview && remainingSecs === 0);
 
   return (
-    <aside className="flex flex-col rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
+    <aside className="flex flex-col rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-5 shadow-[0_2px_12px_-4px_rgba(23,22,20,0.06)] lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
       <div className="flex items-center justify-between gap-3 border-b border-[#E4E1D9] pb-4">
         <div className="flex items-center gap-2.5">
-          <ShoppingBag className="h-4.5 w-4.5 text-[#D9481E]" />
-          <h2 className="font-display text-lg font-semibold text-[#171614]">Live Cart</h2>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF1EC] text-[#D9481E]">
+            <ShoppingBag className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="font-display text-base font-semibold leading-tight text-[#171614]">
+              Live Cart
+            </h2>
+            <p className="text-[11px] text-[#827E76] tabular-nums">
+              {cart && cart.itemCount > 0
+                ? `${cart.itemCount} ${cart.itemCount === 1 ? "item" : "items"} selected`
+                : "Synced with MCP"}
+            </p>
+          </div>
         </div>
         {cart && cart.itemCount > 0 && (
           <button
@@ -106,10 +119,22 @@ export function CartPanel({
       {/* Empty State */}
       {!cart || cart.items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-          <p className="text-sm font-medium text-[#171614]">Your cart is empty</p>
-          <p className="mt-1 max-w-[230px] text-xs leading-relaxed text-[#5E5B55]">
-            Ask Genie for a meal or browse the Explore menu to add safe, verified dishes.
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F8F7F4] text-[#827E76]">
+            <ShoppingBag className="h-5 w-5" />
+          </div>
+          <p className="font-display text-sm font-semibold text-[#171614]">Your cart is empty</p>
+          <p className="mt-1.5 max-w-[230px] text-xs leading-relaxed text-[#5E5B55]">
+            Ask Genie for a meal or browse Explore to add safe, guardrail-checked dishes.
           </p>
+          {onBrowseExplore && (
+            <button
+              type="button"
+              onClick={onBrowseExplore}
+              className="mt-4 rounded-lg border border-[#E4E1D9] bg-[#F8F7F4] px-4 py-2 text-xs font-medium text-[#171614] transition-colors hover:border-[#D9481E] hover:bg-[#FDF1EC] hover:text-[#D9481E]"
+            >
+              Browse restaurants
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex flex-1 flex-col overflow-hidden">
@@ -209,14 +234,14 @@ export function CartPanel({
 
           {/* Confirmation Gate */}
           {preview ? (
-            <div className="mt-4 space-y-3 rounded-xl border border-[#E4E1D9] bg-[#F8F7F4] p-3.5">
+            <div className="animate-fade-up mt-4 space-y-3 rounded-xl border border-[#E4E1D9] bg-[#F8F7F4] p-4">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[#171614]">
-                  Confirmation Ready
+                  Step 2 of 2 · Confirm Order
                 </span>
                 <span
-                  className={`font-mono tabular-nums ${
-                    expired ? "text-[#B91C1C]" : "text-[#5E5B55]"
+                  className={`font-mono font-medium tabular-nums ${
+                    expired ? "text-[#B91C1C]" : "text-[#15803D]"
                   }`}
                 >
                   {expired

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, ShieldAlert, X, Plus, Users } from "lucide-react";
+import { RotateCcw, Search, ShieldAlert, Star, X, Plus, Users } from "lucide-react";
 import {
   api,
   CUISINE_IMAGES,
@@ -54,6 +54,32 @@ export function ExploreView({
   const [safeOnly, setSafeOnly] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [menuFeedback, setMenuFeedback] = useState<string | null>(null);
+
+  const hasActiveFilters =
+    query.trim().length > 0 ||
+    cuisine !== "All" ||
+    city !== "All cities" ||
+    dietary !== "ALL" ||
+    maxEta !== "" ||
+    openOnly;
+
+  const resetFilters = () => {
+    setQuery("");
+    setCuisine("All");
+    setCity("All cities");
+    setDietary("ALL");
+    setMaxEta("");
+    setOpenOnly(false);
+  };
+
+  useEffect(() => {
+    if (!selectedRest) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedRest(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedRest]);
 
   useEffect(() => {
     let active = true;
@@ -130,21 +156,24 @@ export function ExploreView({
   return (
     <div className="space-y-8">
       {/* Editorial Hero Split */}
-      <section className="grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] lg:grid-cols-12">
+      <section className="animate-fade-up grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] shadow-[0_2px_16px_-6px_rgba(23,22,20,0.08)] lg:grid-cols-12">
         <div className="flex flex-col justify-center p-8 lg:col-span-6 lg:p-10">
-          <p className="text-xs font-medium text-[#5E5B55]">
+          <p className="text-xs font-medium text-[#5E5B55] tabular-nums">
             120 restaurants · 3,000 dishes · 6 cities · 8 cuisines
           </p>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#171614] text-balance lg:text-4xl">
+          <h1 className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight text-[#171614] text-balance lg:text-4xl">
             Every menu checked against your diet and allergies.
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5E5B55]">
-            Browse the shared commerce catalog directly or ask Genie to filter, swap, and
-            order using the same authenticated MCP tools.
+            Browse the shared catalog directly or ask Genie to filter, swap, and order
+            over the same authenticated MCP tools.
           </p>
           {user && (
             <p className="mt-5 text-xs text-[#5E5B55]">
-              Active rules: <strong className="text-[#171614]">{dietaryLabel(user.dietaryPreference)}</strong>
+              Active rules:{" "}
+              <strong className="font-semibold text-[#171614]">
+                {dietaryLabel(user.dietaryPreference)}
+              </strong>
               <span className="mx-1.5 text-[#827E76]" aria-hidden="true">
                 ·
               </span>
@@ -154,13 +183,17 @@ export function ExploreView({
             </p>
           )}
         </div>
-        <div className="relative min-h-[240px] bg-[#E4E1D9] lg:col-span-6">
+        <div className="relative min-h-[250px] bg-gradient-to-br from-[#2B2621] to-[#171614] lg:col-span-6">
           <img
             src={HERO_IMAGE}
             alt="Curated spread of North Indian dishes including paneer tikka, saffron biryani, and garlic naan"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+          <p className="pointer-events-none absolute right-5 bottom-4 left-5 text-xs font-medium text-white/95">
+            Real-time dietary &amp; allergen checks across every open kitchen
+          </p>
         </div>
       </section>
 
@@ -245,9 +278,21 @@ export function ExploreView({
         </div>
       </div>
 
-      <p className="text-xs text-[#5E5B55] tabular-nums">
-        Showing {restaurants.length} of {total} matching restaurants
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[#5E5B55] tabular-nums">
+          Showing {restaurants.length} of {total} matching restaurants
+        </p>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="flex items-center gap-1.5 text-xs font-medium text-[#D9481E] hover:underline"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset filters</span>
+          </button>
+        )}
+      </div>
 
       {/* 3-Column Restaurant Grid */}
       {loading ? (
@@ -272,14 +317,14 @@ export function ExploreView({
             <article
               key={rest.id}
               onClick={() => openMenu(rest)}
-              className="group cursor-pointer overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] transition-transform duration-150 hover:-translate-y-0.5"
+              className="group cursor-pointer overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4CFC5] hover:shadow-[0_14px_30px_-14px_rgba(23,22,20,0.16)]"
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1EFE9]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#F1EFE9] to-[#E4E1D9]">
                 <img
                   src={CUISINE_IMAGES[rest.imageCategory]}
                   alt={`${rest.name} — ${rest.cuisine}`}
                   referrerPolicy="no-referrer"
-                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] ${
                     !rest.isOpen ? "grayscale opacity-75" : ""
                   }`}
                 />
@@ -287,11 +332,12 @@ export function ExploreView({
               <div className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-display text-base font-semibold text-[#171614]">
+                    <h3 className="truncate font-display text-base font-semibold text-[#171614] transition-colors group-hover:text-[#D9481E]">
                       {rest.name}
                     </h3>
                   </div>
-                  <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[#171614]">
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#171614]">
+                    <Star className="h-3.5 w-3.5 fill-[#D9481E] text-[#D9481E]" aria-hidden="true" />
                     {rest.rating.toFixed(1)}
                   </span>
                 </div>
@@ -336,8 +382,12 @@ export function ExploreView({
           role="dialog"
           aria-modal="true"
           aria-label={`${selectedRest.name} menu`}
+          onClick={() => setSelectedRest(null)}
         >
-          <div className="flex h-full w-full max-w-xl flex-col bg-[#FFFFFF] shadow-2xl">
+          <div
+            className="animate-slide-in-right flex h-full w-full max-w-xl flex-col bg-[#FFFFFF] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-4 border-b border-[#E4E1D9] p-5">
               <div className="min-w-0">
                 <h2 className="truncate font-display text-xl font-semibold text-[#171614]">
@@ -488,7 +538,7 @@ export function ExploreView({
                           }`}
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          <span>{addingId === dish.id ? "Adding" : blocked ? "Test Block" : "Add"}</span>
+                          <span>{addingId === dish.id ? "Adding" : blocked ? "Blocked" : "Add"}</span>
                         </button>
                       </div>
                     </div>
