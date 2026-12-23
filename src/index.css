@@ -123,15 +123,6 @@
   }
 }
 
-@keyframes intro-progress-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .animate-fade-up {
   animation: fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -176,10 +167,6 @@
   animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
 }
 
-.animate-intro-progress {
-  animation: intro-progress-fill 3.1s linear both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-up-d1,
@@ -191,8 +178,7 @@
   .animate-intro-item,
   .animate-intro-item-delay-1,
   .animate-intro-item-delay-2,
-  .animate-intro-item-delay-3,
-  .animate-intro-progress {
+  .animate-intro-item-delay-3 {
     animation: none;
   }
   html {

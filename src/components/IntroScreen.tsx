@@ -6,8 +6,6 @@ interface IntroScreenProps {
   onComplete: () => void;
 }
 
-const INTRO_DURATION_MS = 3200;
-
 export function IntroScreen({ onComplete }: IntroScreenProps) {
   const [exiting, setExiting] = useState(false);
 
@@ -23,15 +21,6 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   };
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    const autoTimer = window.setTimeout(
-      dismiss,
-      prefersReduced ? 900 : INTRO_DURATION_MS
-    );
-
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -41,7 +30,6 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
     window.addEventListener("keydown", onKey);
 
     return () => {
-      window.clearTimeout(autoTimer);
       window.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,14 +93,6 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
             <span>Enter Twiggy Genie</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
           </button>
-        </div>
-
-        {/* Lightweight GPU-only progress hairline */}
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-8 h-[2px] w-36 overflow-hidden rounded-full bg-white/15"
-        >
-          <div className="animate-intro-progress h-full w-full origin-left bg-white/80" />
         </div>
       </div>
 
