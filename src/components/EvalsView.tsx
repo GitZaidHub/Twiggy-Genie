@@ -178,7 +178,7 @@ export function EvalsView() {
         <>
           {/* KPI Row */}
           <div className="animate-fade-up grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(23,22,20,0.06)]">
+            <div className="glass-subtle rounded-2xl p-5">
               <p className="text-xs font-medium text-[#5E5B55]">Task Success Rate</p>
               <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#15803D]">
                 {report.taskSuccessRate}%
@@ -187,7 +187,7 @@ export function EvalsView() {
                 {report.passed}/{report.totalScenarios} passed
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(23,22,20,0.06)]">
+            <div className="glass-subtle rounded-2xl p-5">
               <p className="text-xs font-medium text-[#5E5B55]">Constraint Violations</p>
               <p
                 className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
@@ -198,15 +198,15 @@ export function EvalsView() {
               </p>
               <p className="mt-1 text-xs text-[#827E76]">Allergen / diet / auth leaks</p>
             </div>
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
-              <p className="text-xs text-[#5E5B55]">Avg Tool Calls</p>
+            <div className="glass-subtle rounded-2xl p-5">
+              <p className="text-xs font-medium text-[#5E5B55]">Avg Tool Calls</p>
               <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#171614]">
                 {report.avgToolCalls}
               </p>
               <p className="mt-1 text-xs text-[#827E76]">Per scenario via /mcp</p>
             </div>
-            <div className="rounded-2xl border border-[#E4E1D9] bg-white p-5">
-              <p className="text-xs text-[#5E5B55]">Avg Latency</p>
+            <div className="glass-subtle rounded-2xl p-5">
+              <p className="text-xs font-medium text-[#5E5B55]">Avg Latency</p>
               <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#171614]">
                 {report.avgLatencyMs} ms
               </p>

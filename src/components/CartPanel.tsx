@@ -58,7 +58,7 @@ export function CartPanel({
   const expired = Boolean(preview && remainingSecs === 0);
 
   return (
-    <aside className="flex flex-col rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] p-5 shadow-[0_2px_12px_-4px_rgba(23,22,20,0.06)] lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
+    <aside className="glass-panel flex flex-col rounded-3xl p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
       <div className="flex items-center justify-between gap-3 border-b border-[#E4E1D9] pb-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF1EC] text-[#D9481E]">

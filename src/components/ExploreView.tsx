@@ -156,12 +156,12 @@ export function ExploreView({
   return (
     <div className="space-y-8">
       {/* Editorial Hero Split */}
-      <section className="animate-fade-up grid grid-cols-1 items-stretch overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] shadow-[0_2px_16px_-6px_rgba(23,22,20,0.08)] lg:grid-cols-12">
+      <section className="glass-panel animate-fade-up grid grid-cols-1 items-stretch overflow-hidden rounded-3xl lg:grid-cols-12">
         <div className="flex flex-col justify-center p-8 lg:col-span-6 lg:p-10">
           <p className="text-xs font-medium text-[#5E5B55] tabular-nums">
             120 restaurants · 3,000 dishes · 6 cities · 8 cuisines
           </p>
-          <h1 className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight text-[#171614] text-balance lg:text-4xl">
+          <h1 className="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-tight text-[#171614] text-balance lg:text-4xl">
             Every menu checked against your diet and allergies.
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5E5B55]">
@@ -183,17 +183,17 @@ export function ExploreView({
             </p>
           )}
         </div>
-        <div className="relative min-h-[250px] bg-gradient-to-br from-[#2B2621] to-[#171614] lg:col-span-6">
+        <div className="relative min-h-[250px] overflow-hidden bg-gradient-to-br from-[#2B2621] to-[#171614] lg:col-span-6">
           <img
             src={HERO_IMAGE}
             alt="Curated spread of North Indian dishes including paneer tikka, saffron biryani, and garlic naan"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-          <p className="pointer-events-none absolute right-5 bottom-4 left-5 text-xs font-medium text-white/95">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute right-5 bottom-4 left-5 rounded-xl border border-white/20 bg-black/35 px-4 py-2 text-xs font-medium text-white backdrop-blur-md">
             Real-time dietary &amp; allergen checks across every open kitchen
-          </p>
+          </div>
         </div>
       </section>
 
@@ -317,7 +317,7 @@ export function ExploreView({
             <article
               key={rest.id}
               onClick={() => openMenu(rest)}
-              className="group cursor-pointer overflow-hidden rounded-2xl border border-[#E4E1D9] bg-[#FFFFFF] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4CFC5] hover:shadow-[0_14px_30px_-14px_rgba(23,22,20,0.16)]"
+              className="glass-subtle group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-1 hover:border-[#D4CFC5] hover:bg-white/95 hover:shadow-[0_16px_34px_-16px_rgba(23,22,20,0.2)]"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#F1EFE9] to-[#E4E1D9]">
                 <img

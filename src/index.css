@@ -28,6 +28,16 @@
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    background-image:
+      radial-gradient(at 8% 0%, rgba(217, 72, 30, 0.055) 0px, transparent 42%),
+      radial-gradient(at 92% 4%, rgba(251, 191, 130, 0.08) 0px, transparent 38%),
+      radial-gradient(at 50% 100%, rgba(217, 72, 30, 0.035) 0px, transparent 46%);
+    background-attachment: fixed;
   }
 
   h1,
@@ -50,16 +60,31 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
 
-  html {
-    scroll-behavior: smooth;
-  }
+.glass-panel {
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 10px 34px -16px rgba(23, 22, 20, 0.14),
+    0 0 0 1px rgba(23, 22, 20, 0.055);
+}
+
+.glass-subtle {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(228, 225, 217, 0.82);
+  box-shadow: 0 6px 24px -14px rgba(23, 22, 20, 0.1);
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -78,21 +103,101 @@
   }
 }
 
+@keyframes intro-zoom {
+  from {
+    transform: scale(1.09);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes intro-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .animate-fade-up {
-  animation: fade-up 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-up-d1 {
+  animation: fade-up 260ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.animate-fade-up-d2 {
+  animation: fade-up 260ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.animate-fade-up-d3 {
+  animation: fade-up 260ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
 }
 
 .animate-slide-in-right {
   animation: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-intro-zoom {
+  animation: intro-zoom 3.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-intro-card {
+  animation: intro-card-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-intro-item {
+  animation: fade-up 380ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.animate-intro-item-delay-1 {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+
+.animate-intro-item-delay-2 {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+}
+
+.animate-intro-item-delay-3 {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
+}
+
+.animate-intro-progress {
+  animation: intro-progress-fill 3.1s linear both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
-  .animate-slide-in-right {
+  .animate-fade-up-d1,
+  .animate-fade-up-d2,
+  .animate-fade-up-d3,
+  .animate-slide-in-right,
+  .animate-intro-zoom,
+  .animate-intro-card,
+  .animate-intro-item,
+  .animate-intro-item-delay-1,
+  .animate-intro-item-delay-2,
+  .animate-intro-item-delay-3,
+  .animate-intro-progress {
     animation: none;
   }
   html {
     scroll-behavior: auto;
   }
 }
+
 
