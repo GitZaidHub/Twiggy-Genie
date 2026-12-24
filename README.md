@@ -51,41 +51,38 @@ Twiggy Genie is a full-stack AI food-ordering platform spanning **6 Indian citie
 
 ## 🏗️ Architecture
 
-```text
-  ┌─────────────────────────┐       ┌─────────────────────────────────┐
-  │   Genie Web App (React) │       │   External MCP Clients          │
-  │  • Chat / Voice / Group │       │  • MCP Inspector / Claude /     │
-  │  • Explore / Cart / SSE │       │    Cursor / Automated Evaluators│
-  └────────────┬────────────┘       └───────────────┬─────────────────┘
-               │ HTTPS (REST + SSE)                 │ Streamable HTTP
-               │ Bearer JWT / Firebase ID           │ Bearer JWT
-               ▼                                    ▼
-  ┌───────────────────────────────────────────────────────────────────┐
-  │                 Express Server  (server.ts)                       │
-  │                                                                   │
-  │  • Auth Layer (JWT + Firebase Admin + scrypt)                     │
-  │  • Multi-Provider AI Agent ──► calls /mcp over HTTP (same path!)  │
-  │    (Gemini / Groq / OpenRouter / OpenAI-compatible)               │
-  │  • Voice API (Gemini STT/TTS + Groq Whisper fallback)             │
-  │  • Context Suggestions (Open-Meteo live weather + IST meal slot)  │
-  │  • Streamable HTTP MCP Server (/mcp) — 8 Zod-typed tools          │
-  │                                                                   │
-  │  ┌─────────────────────────────────────────────────────────────┐  │
-  │  │  Deterministic Backend Guardrails (guardrails.ts / commerce)│  │
-  │  │  Diet · Allergens · Closed Kitchens · SHA-256 Confirmation  │  │
-  │  │  ₹2,000 High-Budget Gate · Prompt-Injection Sanitizer       │  │
-  │  └─────────────────────────────────────────────────────────────┘  │
-  └────────────────────────────────┬──────────────────────────────────┘
-                                   │ Drizzle ORM + pg.Pool (SSL/TCP)
-                                   ▼
-  ┌───────────────────────────────────────────────────────────────────┐
-  │              PostgreSQL  (Neon in prod / Cloud SQL in dev)        │
-  │  users · restaurants (120) · dishes (3,000) · carts · orders      │
-  │  order_previews · group_orders · eval_reports · agent_sessions    │
-  └───────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Clients["Clients"]
+        WEB["Genie Web App (React 19)<br/>Chat · Voice · Explore · Group · Evals"]
+        EXT["External MCP Clients<br/>MCP Inspector · Claude · Cursor · Evals"]
+    end
+
+    subgraph Server["Express Server (server.ts)"]
+        AUTH["Auth Layer<br/>Bearer JWT · Firebase Admin · scrypt"]
+        AGENT["Genie AI Agent<br/>Gemini · Groq · OpenRouter"]
+        VOICE["Voice & Weather<br/>Gemini/Groq STT · TTS · Open-Meteo"]
+        MCP["Streamable HTTP MCP (/mcp)<br/>8 Zod-Typed Tools · Zero LLM Calls"]
+        GUARD["Backend Guardrails & Commerce<br/>Diet · Allergens · SHA-256 Preview · ₹2,000 Gate · Sanitizer"]
+    end
+
+    DB[("PostgreSQL (Neon / Cloud SQL)<br/>120 Restaurants · 3,000 Dishes · 9 Tables")]
+
+    WEB -->|"REST + SSE"| AUTH
+    WEB -->|"Voice / Weather"| VOICE
+    EXT -->|"POST /mcp (Bearer JWT)"| AUTH
+    AUTH --> AGENT
+    AUTH --> MCP
+    AGENT -->|"Same HTTP /mcp contract"| MCP
+    MCP --> GUARD
+    GUARD --> DB
+
+    style Clients fill:#f8f7f4,stroke:#d4cfc5,color:#171614
+    style Server fill:#fdf1ec,stroke:#d9481e,color:#171614
+    style DB fill:#eef8f1,stroke:#15803d,color:#171614
 ```
 
-For deeper data-flow diagrams and schema details, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
+For sequence diagrams, the guardrail decision pipeline, database table breakdown, and security boundaries, see **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
 
 ---
 
