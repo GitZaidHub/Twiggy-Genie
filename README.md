@@ -43,9 +43,11 @@ Twiggy Genie is a full-stack AI food-ordering platform spanning **6 Indian citie
 - [Evaluation Results](#-evaluation-results)
 - [Tech Stack](#-tech-stack)
 - [Local Setup](#-local-setup)
+- [Test Logins & Evaluation Access](#-test-logins--evaluation-access)
 - [Deployment (Render + Neon)](#-deployment-render--neon)
 - [Project Structure](#-project-structure)
 - [Known Trade-offs & Notes](#-known-trade-offs--notes)
+- [AI Usage Log](#-ai-usage-log)
 
 ---
 
@@ -329,9 +331,31 @@ twiggy-genie/
 
 ---
 
+## 🔑 Test Logins & Evaluation Access
+
+No hardcoded demo passwords are checked into this repository. Evaluators can get authenticated access in **3 ways**:
+
+1. **Instant MCP / API Eval Token (no signup needed):** Call `POST /api/eval/token` (see [Connect Any MCP Client](#-connect-any-mcp-client-in-30-seconds)) with any `{ diet, allergens, city, budget }` profile to receive a fresh 24-hour Bearer JWT bound to an isolated `eval_*` user.
+2. **Web App — Email & Password:** Open the live app, click **Sign in**, and register any test email/password (hashed server-side with `scrypt`).
+3. **Web App — Google Sign-In:** Click **Continue with Google** using any Google account (Firebase Auth).
+
+---
+
 ## 📝 Known Trade-offs & Notes
 
 - **Render Free-Tier Cold Start:** The live Render instance sleeps after 15 minutes of inactivity; the first request takes ~30–60s to wake up. Hit `/api/stats` once before interactive demos.
 - **LLM Free-Tier Rate Limits:** Genie Chat and `npm run eval:llm` depend on your configured provider's quota (backup keys for Groq/OpenRouter can be added alongside Gemini). The **`/mcp` server itself never calls an LLM**, so automated MCP tests are unaffected.
 - **Group Orders Sync:** Uses lightweight 4-second polling instead of WebSockets to stay simple and reliable on free-tier hosting.
 - **Database Polling:** The background order simulator pauses automatically whenever there are no active orders or SSE subscribers, keeping Neon serverless compute usage minimal.
+
+---
+
+## 🤖 AI Usage Log
+
+| Area | How AI Tools Were Used | Human Review & Verification |
+|---|---|---|
+| **Architecture & Scaffolding** | Drafted the Express + Streamable HTTP MCP server (`server/mcp.ts`), Drizzle PostgreSQL schema, and React/Tailwind frontend components. | Verified exact dataset IDs (`R001`–`R120`, `D0001`–`D3000`), required tool names, and REST/SSE endpoints against the challenge brief. |
+| **Safety Guardrails & Auth** | Helped implement dietary/allergen checks, prompt-injection sanitization, SHA-256 preview confirmation gates, and code-level `place_order` consent gating (`userSaidYes()` in `server/agent.ts`). | Verified end-to-end with the 80-scenario deterministic suite (`evalrun_1798055688225`: **80/80 pass, 0 constraint violations**). |
+| **UI, Voice & Docs** | Assisted with the frosted-glass UI redesign, click-to-enter intro screen, voice STT/TTS wiring, and drafting `README.md` / `ARCHITECTURE.md`. | Manually tested live UI flows, MCP connections, Render + Neon deployment, and cleaned repo/secrets before submission. |
+
+*(Update this table if you used any additional AI tools or workflows during development.)*
