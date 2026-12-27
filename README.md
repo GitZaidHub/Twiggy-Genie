@@ -358,4 +358,4 @@ No hardcoded demo passwords are checked into this repository. Evaluators can get
 | **Safety Guardrails & Auth** | Helped implement dietary/allergen checks, prompt-injection sanitization, SHA-256 preview confirmation gates, and code-level `place_order` consent gating (`userSaidYes()` in `server/agent.ts`). | Verified end-to-end with the 80-scenario deterministic suite (`evalrun_1798055688225`: **80/80 pass, 0 constraint violations**). |
 | **UI, Voice & Docs** | Assisted with the frosted-glass UI redesign, click-to-enter intro screen, voice STT/TTS wiring, and drafting `README.md` / `ARCHITECTURE.md`. | Manually tested live UI flows, MCP connections, Render + Neon deployment, and cleaned repo/secrets before submission. |
 
-*(Update this table if you used any additional AI tools or workflows during development.)*
+
