@@ -57,6 +57,7 @@ import {
 import { callMcpToolOverHttp, handleMcpRequest, MCP_TOOL_CATALOG } from "./server/mcp.js";
 import {
   normalizeAllergenList,
+  normalizeCity,
   normalizeDietary,
   type DietaryPreference,
 } from "./server/types.js";
@@ -201,7 +202,7 @@ app.post("/api/auth/signup", async (req, res) => {
       return res.status(409).json({ error: "An account with this email already exists." });
     }
     const { passwordHash, passwordSalt } = hashPassword(input.password);
-    const city = input.city?.trim() || "Bengaluru";
+    const city = normalizeCity(input.city);
     const user = await db.createUser({
       id: `usr_${crypto.randomBytes(8).toString("hex")}`,
       name: input.name.trim(),
@@ -280,7 +281,7 @@ app.patch("/api/profile", requireAuth, async (req: AuthenticatedRequest, res) =>
       defaultBudget?: number;
     } = {};
     if (raw.name !== undefined) updates.name = raw.name.trim();
-    if (raw.city !== undefined) updates.city = raw.city.trim();
+    if (raw.city !== undefined) updates.city = normalizeCity(raw.city);
     if (raw.address !== undefined) updates.address = raw.address.trim();
     if (raw.dietaryPreference !== undefined || raw.diet !== undefined) {
       updates.dietaryPreference = normalizeDietary(raw.dietaryPreference ?? raw.diet);
@@ -312,7 +313,7 @@ app.post("/api/eval/token", async (req, res) => {
   try {
     const input = EvalTokenSchema.parse(req.body ?? {});
     const id = `eval_${crypto.randomBytes(6).toString("hex")}`;
-    const city = input.city?.trim() || "Bengaluru";
+    const city = normalizeCity(input.city);
     const user = await db.createUser({
       id,
       name: input.name?.trim() || "Guest Diner",

@@ -17,6 +17,7 @@ import {
 } from "./commerce.js";
 import {
   normalizeAllergenList,
+  normalizeCity,
   normalizeDietary,
   type UserProfile,
 } from "./types.js";
@@ -472,7 +473,7 @@ export function createTwiggyMcpServer(user: UserProfile): McpServer {
           {
             query: args.query,
             cuisine: args.cuisine,
-            city: args.city,
+            city: args.city ? normalizeCity(args.city) : args.area ? undefined : user.city,
             dietary: args.dietary ? normalizeDietary(args.dietary) : undefined,
             maxPrice: args.maxPrice,
             minRating: args.minRating,

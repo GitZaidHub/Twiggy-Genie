@@ -44,6 +44,14 @@ export const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
   Pune: { lat: 18.5204, lng: 73.8567 },
 };
 
+export function normalizeCity(input?: string): string {
+  const raw = input?.trim();
+  if (!raw) return "Bengaluru";
+  const alias: Record<string, string> = { bangalore: "Bengaluru", bombay: "Mumbai", "new delhi": "Delhi", madras: "Chennai" };
+  const key = raw.toLowerCase();
+  return alias[key] ?? OFFICIAL_CITIES.find((c) => c.toLowerCase() === key) ?? raw;
+}
+
 export function normalizeAllergen(input: string): AllergenCode | null {
   const key = input.trim().toLowerCase().replace(/[\s-]+/g, "_");
   const map: Record<string, AllergenCode> = {
@@ -66,6 +74,12 @@ export function normalizeAllergen(input: string): AllergenCode | null {
     egg: "egg",
     eggs: "egg",
     sesame: "sesame",
+    cashew: "tree_nut", cashews: "tree_nut", kaju: "tree_nut",
+    almond: "tree_nut", almonds: "tree_nut", badam: "tree_nut",
+    walnut: "tree_nut", walnuts: "tree_nut", pistachio: "tree_nut", pistachios: "tree_nut",
+    prawn: "shellfish", prawns: "shellfish", shrimp: "shellfish",
+    crab: "shellfish", lobster: "shellfish", seafood: "shellfish",
+    paneer: "dairy", cheese: "dairy",
   };
   return map[key] ?? null;
 }
